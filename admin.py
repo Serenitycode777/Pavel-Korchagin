@@ -29,6 +29,8 @@ OK_MESSAGES = {"saved": "Тексты сохранены. Платформа у�
                "link_added": "Ссылка добавлена.",
                "issued": "Личный код создан и действует 1 год. Письмо готово — скопируйте или отправьте его.",
                "extended": "Срок кода продлён.",
+               "edited": "Изменения сохранены.",
+               "deleted": "Код удалён.",
                "revoked": "Код заблокирован.",
                "restored": "Код снова работает.",
                "code": "Код добавлен в базу и уже работает.",
@@ -275,7 +277,7 @@ class Admin:
         doc = f"""<!doctype html><html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow">
 {csrf}<title>{E(title)}</title><link rel="stylesheet" href="/static/fonts.css"><style>{CSS}</style></head><body>{body}
-<script src="/static/admin.js?v=6"></script></body></html>"""
+<script src="/static/admin.js?v=7"></script></body></html>"""
         return web.Response(text=doc, status=status, content_type="text/html", headers={
             "Cache-Control": "no-store", "X-Frame-Options": "DENY", "X-Content-Type-Options": "nosniff",
             "Referrer-Policy": "same-origin",
@@ -533,7 +535,11 @@ class Admin:
  <button class="btn" type="button" data-copy>Скопировать текст</button>
  <label class="mail">Email клиента<input type="email" data-email value="{E(row["email"] or "")}" placeholder="client@mail.ru"></label>
  <a class="btn ghost" data-mail href="#">Отправить письмо</a>
-</div></article>"""
+</div>
+<form method="post" action="/admin/codes/act" class="issued-del"><input type="hidden" name="_csrf" value="{csrf}">
+ <input type="hidden" name="id" value="{row["id"]}"><input type="hidden" name="back" value="letters">
+ <button class="btn ghost small danger" name="do" value="delete">Удалить этот код и письмо</button>
+ <span class="muted">если создали по ошибке — код перестанет работать</span></form></article>"""
 
     def new_client_html(self, csrf):
         tariffs = self.C.get("tariffs", {})
@@ -658,23 +664,32 @@ class Admin:
             last = time.strftime("%d.%m.%Y %H:%M", time.localtime(r["last_used"])) if r["last_used"] else "не входил"
             code = self.dec_code(r["code_view"]) if r["code_view"] else ""
             code_html = f'<code>{E(code)}</code>' if code else '<span class="muted">общий / старый</span>'
+            exp_val = time.strftime("%Y-%m-%d", time.localtime(r["expires"])) if r["expires"] else ""
             act = (f'<form method="post" action="/admin/codes/act" class="acts"><input type="hidden" name="_csrf" value="{csrf}">'
                    f'<input type="hidden" name="id" value="{r["id"]}">'
-                   f'<button class="btn ghost small" name="do" value="year">+1 год</button>'
-                   f'<button class="btn ghost small" name="do" value="month">+30 дней</button>'
+                   f'<button class="btn ghost small" type="button" data-edit="{r["id"]}">Изменить</button>'
+                   + (f'<a class="btn small" href="/admin?letter={r["id"]}#letters">Письмо</a>' if code else "")
                    + (f'<button class="btn ghost small" name="do" value="restore">Вернуть</button>' if r["revoked"]
                       else f'<button class="btn ghost small danger" name="do" value="revoke">Заблокировать</button>')
-                   + (f'<a class="btn small" href="/admin?letter={r["id"]}#letters">Письмо</a>' if code else "")
-                   + '</form>')
+                   + f'<button class="btn ghost small danger" name="do" value="delete">Удалить</button></form>')
+            edit_row = (f'<tr class="edit-row" id="edit-{r["id"]}" hidden><td></td><td colspan="6">'
+                        f'<form method="post" action="/admin/codes/edit" class="edit-form"><input type="hidden" name="_csrf" value="{csrf}">'
+                        f'<input type="hidden" name="id" value="{r["id"]}">'
+                        f'<label>Клиент<input name="note" value="{E(r["note"] or "")}"></label>'
+                        f'<label>Email<input type="email" name="email" value="{E(r["email"] or "")}"></label>'
+                        f'<label>Действует до (включительно)<input type="date" name="expires" value="{exp_val}"></label>'
+                        f'<label class="check"><input type="checkbox" name="forever" value="1"{" checked" if not r["expires"] else ""}> бессрочно</label>'
+                        f'<button class="btn small">Сохранить</button><button class="btn ghost small" type="button" data-edit-cancel="{r["id"]}">Отмена</button>'
+                        f'</form></td></tr>')
             trs.append(f'<tr><td>{r["id"]}</td><td><b>{E(r["note"] or "без имени")}</b><br><span class="muted">{E(r["email"] or "")}</span></td>'
                        f'<td>{E(tariffs.get(r["tariff"] or "tarif1", r["tariff"] or ""))}</td><td>{code_html}</td>'
                        f'<td><span class="pill {cls}">{st}</span><br>до {until} {left}</td>'
-                       f'<td class="muted">выдан {created}<br>входов: {r["uses"]}, {last}</td><td>{act}</td></tr>')
+                       f'<td class="muted">выдан {created}<br>входов: {r["uses"]}, {last}</td><td>{act}</td></tr>' + edit_row)
         table = ("<div class=\"table-wrap\"><table class=\"codes\"><thead><tr><th>№</th><th>Клиент</th><th>Тариф</th><th>Код</th>"
                  "<th>Срок</th><th>Вход</th><th></th></tr></thead><tbody>" + "".join(trs) + "</tbody></table></div>") if trs \
             else '<p class="muted">Кодов пока нет.</p>'
         return (f'<section id="codes"><div class="sec-head"><h2>Выданные коды</h2><p class="muted">Все коды доступа: срок, входы, продление и блокировка. '
-                f'«+1 год» продлевает от сегодня или от конца текущего срока.</p></div><div class="card">{table}</div></section>')
+                f'«Изменить» — имя, email и дата окончания доступа.</p></div><div class="card">{table}</div></section>')
 
     async def new_client_code(self, request):
         data = await request.post()
@@ -708,10 +723,11 @@ class Admin:
         row = self.db.execute("SELECT * FROM codes WHERE id=?", (int(i),)).fetchone()
         if not row:
             raise web.HTTPFound("/admin#codes")
-        if do in ("year", "month"):
-            start = max(row["expires"] or 0, time.time())
-            self.db.execute("UPDATE codes SET expires=? WHERE id=?", (start + (365 if do == "year" else 30) * 86400, int(i)))
-            msg = "extended"
+        back = "#letters" if data.get("back") == "letters" else "#codes"
+        if do == "delete":
+            self.db.execute("DELETE FROM codes WHERE id=?", (int(i),))
+            self.db.commit()
+            raise web.HTTPFound(f"/admin?ok=deleted{back}")
         elif do == "revoke":
             self.db.execute("UPDATE codes SET revoked=1 WHERE id=?", (int(i),))
             msg = "revoked"
@@ -722,6 +738,25 @@ class Admin:
             raise web.HTTPFound("/admin#codes")
         self.db.commit()
         raise web.HTTPFound(f"/admin?ok={msg}#codes")
+
+    async def code_edit(self, request):
+        data = await request.post()
+        self.require(request, data.get("_csrf"))
+        i = str(data.get("id", ""))
+        if not i.isdigit() or not self.db:
+            raise web.HTTPFound("/admin#codes")
+        if data.get("forever"):
+            expires = None
+        else:
+            try:
+                d = time.strptime(str(data.get("expires", "")), "%Y-%m-%d")
+                expires = time.mktime(d) + 86399  # до конца выбранного дня
+            except ValueError:
+                raise web.HTTPFound("/admin?err=" + _q("Укажите дату окончания или отметьте «бессрочно»") + "#codes")
+        self.db.execute("UPDATE codes SET note=?, email=?, expires=? WHERE id=?",
+                        (str(data.get("note", "")).strip()[:120], str(data.get("email", "")).strip()[:200], expires, int(i)))
+        self.db.commit()
+        raise web.HTTPFound("/admin?ok=edited#codes")
 
     async def file_preview(self, request):
         self.require(request)
@@ -944,6 +979,7 @@ def setup(app, C, here, secret, client_ip, db=None, code_hash=None):
         web.post("/admin/letters", a.save_letters), web.post("/admin/codes/add", a.add_code),
         web.post("/admin/links", a.save_links), web.post("/admin/links/add", a.add_link),
         web.post("/admin/codes/new", a.new_client_code), web.post("/admin/codes/act", a.code_action),
+        web.post("/admin/codes/edit", a.code_edit),
     ])
     return a
 
@@ -1011,7 +1047,11 @@ form.inline{margin:0 0 12px}
 .codes th{text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:8px 8px;border-bottom:1px solid var(--line)}
 .codes td{padding:12px 8px;border-bottom:1px solid var(--line);vertical-align:top}.codes tr:last-child td{border-bottom:0}
 .codes code{font:600 14px ui-monospace,Menlo,monospace;color:var(--pd);background:var(--pl);padding:2px 6px;border-radius:6px;white-space:nowrap}
-.acts{display:flex;flex-wrap:wrap;gap:6px}.btn.danger{color:var(--bad);border-color:var(--bad)}
+.acts{display:flex;flex-wrap:wrap;gap:6px}
+.edit-row td{background:var(--pl)}.edit-form{display:grid;grid-template-columns:1fr 1fr 1fr auto auto auto;gap:8px;align-items:end}
+.edit-form label{margin:0}.edit-form .check{display:flex;gap:6px;align-items:center;padding-bottom:10px;white-space:nowrap}.check input{width:auto;margin:0}
+.issued-del{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+@media (max-width:1100px){.edit-form{grid-template-columns:1fr 1fr}}.btn.danger{color:var(--bad);border-color:var(--bad)}
 @media (max-width:900px){.client-form{grid-template-columns:1fr}}
 .links{padding:6px 20px}.link-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
 .link-row:last-child{border-bottom:0}.link-text{flex:1;min-width:220px;display:flex;flex-direction:column}.link-text .muted{word-break:break-all}

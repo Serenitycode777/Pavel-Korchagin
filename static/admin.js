@@ -127,6 +127,21 @@
   document.querySelectorAll('button[value="revoke"]').forEach(function (b) {
     b.addEventListener("click", function (e) { if (!confirm("Заблокировать этот код? Человек больше не сможет войти.")) e.preventDefault(); });
   });
+  document.querySelectorAll('button[value="delete"]').forEach(function (b) {
+    b.addEventListener("click", function (e) { if (!confirm("Удалить код навсегда? По нему больше нельзя будет войти, восстановить его нельзя.")) e.preventDefault(); });
+  });
+  // «Изменить» в списке кодов
+  document.querySelectorAll("[data-edit]").forEach(function (b) {
+    b.addEventListener("click", function () { var r = document.getElementById("edit-" + b.getAttribute("data-edit")); r.hidden = !r.hidden; });
+  });
+  document.querySelectorAll("[data-edit-cancel]").forEach(function (b) {
+    b.addEventListener("click", function () { document.getElementById("edit-" + b.getAttribute("data-edit-cancel")).hidden = true; });
+  });
+  document.querySelectorAll(".edit-form").forEach(function (f) {
+    var forever = f.querySelector("input[name=forever]"), date = f.querySelector("input[name=expires]");
+    function sync() { date.disabled = forever.checked; }
+    forever.addEventListener("change", sync); sync();
+  });
 
   var texts = document.querySelector('form[action="/admin/texts"], form[action="/admin/raw"]');
   var lf = document.getElementById("letters-form");
