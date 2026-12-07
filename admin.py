@@ -26,6 +26,7 @@ MAX_PDF = 200 * 1024 ** 2
 OK_MESSAGES = {"saved": "Тексты сохранены. Платформа уже показывает новую версию.",
                "letters": "Шаблоны писем сохранены.",
                "links": "Ссылки сохранены.",
+               "link_added": "Ссылка добавлена.",
                "code": "Код добавлен в базу и уже работает.",
                "video": "Видео загружено и подключено к практике.",
                "pdf": "PDF загружен и подключён к практике.",
@@ -263,7 +264,7 @@ class Admin:
         doc = f"""<!doctype html><html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow">
 {csrf}<title>{E(title)}</title><link rel="stylesheet" href="/static/fonts.css"><style>{CSS}</style></head><body>{body}
-<script src="/static/admin.js?v=4"></script></body></html>"""
+<script src="/static/admin.js?v=5"></script></body></html>"""
         return web.Response(text=doc, status=status, content_type="text/html", headers={
             "Cache-Control": "no-store", "X-Frame-Options": "DENY", "X-Content-Type-Options": "nosniff",
             "Referrer-Policy": "same-origin",
@@ -357,11 +358,30 @@ class Admin:
             edit.append(f'<div class="link-edit"><input name="name_{i}" value="{E(str(l.get("name", "")))}" placeholder="Название">'
                         f'<input name="url_{i}" value="{E(str(l.get("url", "")))}" placeholder="https://…"></div>')
         return (f'<section id="links"><div class="sec-head"><h2>Мои ссылки</h2><p class="muted">Быстрый доступ к нужным страницам.</p></div>'
-                f'<div class="card links">{"".join(rows) or "<p class=muted>Ссылок пока нет.</p>"}</div>'
+                f'<div class="card links">{"".join(rows) or "<p class=muted>Ссылок пока нет.</p>"}'
+                f'<div class="add-link"><button class="btn" type="button" data-add-link>+ Добавить ссылку</button>'
+                f'<form class="add-form" method="post" action="/admin/links/add" hidden><input type="hidden" name="_csrf" value="{csrf}">'
+                f'<input name="name" placeholder="Название, например «Запись на консультацию»" required>'
+                f'<input name="url" placeholder="Адрес ссылки, https://…" required>'
+                f'<button class="btn">Сохранить</button><button class="btn ghost" type="button" data-add-cancel>Отмена</button></form></div></div>'
                 f'<details class="group"><summary>Изменить список ссылок</summary><div class="fields">'
                 f'<form method="post" action="/admin/links"><input type="hidden" name="_csrf" value="{csrf}">'
                 f'<p class="muted">Чтобы удалить ссылку, очистите оба поля. Пустые строки внизу — для новых ссылок.</p>{"".join(edit)}'
                 f'<div class="savebar"><button class="btn">Сохранить ссылки</button></div></form></div></details></section>')
+
+    async def add_link(self, request):
+        data = await request.post()
+        self.require(request, data.get("_csrf"))
+        url = str(data.get("url", "")).strip()
+        name = str(data.get("name", "")).strip()
+        if not url:
+            raise web.HTTPFound("/admin?err=" + _q("Укажите адрес ссылки") + "#links")
+        if not re.match(r"^(https?://|mailto:|tel:)", url):
+            url = "https://" + url
+        new = copy.deepcopy(dict(self.C))
+        new["my_links"] = self.my_links() + [{"name": name or url, "url": url}]
+        self.write_data(new)
+        raise web.HTTPFound("/admin?ok=link_added#links")
 
     async def save_links(self, request):
         data = await request.post()
@@ -754,14 +774,14 @@ def setup(app, C, here, secret, client_ip, db=None, code_hash=None):
         web.post("/admin/raw", a.raw_post), web.post("/admin/youtube", a.youtube), web.post("/admin/video", a.upload),
         web.get("/admin/file/{name}", a.file_preview),
         web.post("/admin/letters", a.save_letters), web.post("/admin/codes/add", a.add_code),
-        web.post("/admin/links", a.save_links),
+        web.post("/admin/links", a.save_links), web.post("/admin/links/add", a.add_link),
     ])
     return a
 
 
 CSS = """
 :root{--p:#5b3d9b;--pd:#3f2a73;--pl:#f0ebfa;--ink:#2a2240;--muted:#6b6485;--line:#e6e0f3;--bg:#fbfaff;--card:#fff;--ok:#1f8a4c;--okbg:#e3f6ea;--bad:#b3364a;--badbg:#fde8ea;--gold:#f6c978}
-*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:16px}
+*{box-sizing:border-box}[hidden]{display:none!important}html{scroll-behavior:smooth;scroll-padding-top:16px}
 body{margin:0;font:15px/1.6 "Mulish",-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
 h2,h3,.logo{font-family:"Tenor Sans","Mulish",sans-serif;font-weight:400}
 .cosmic{position:relative;color:#fff;background:radial-gradient(60% 30% at 80% 85%,rgba(255,186,104,.30),transparent 70%),radial-gradient(70% 30% at 10% 15%,rgba(88,116,255,.28),transparent 70%),radial-gradient(80% 40% at 50% 0%,rgba(140,90,230,.30),transparent 70%),linear-gradient(180deg,#2b1b5e 0%,#14102f 60%,#0a0818 100%)}
@@ -817,6 +837,8 @@ a.btn{text-decoration:none}.btn.small{padding:7px 12px;font-size:13px}.btn.copie
 form.inline{margin:0 0 12px}
 .links{padding:6px 20px}.link-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
 .link-row:last-child{border-bottom:0}.link-text{flex:1;min-width:220px;display:flex;flex-direction:column}.link-text .muted{word-break:break-all}
+.add-link{padding:14px 0 6px}.add-form{display:grid;grid-template-columns:1fr 1.4fr auto auto;gap:8px;align-items:center}.add-form input{margin:0}
+@media (max-width:700px){.add-form{grid-template-columns:1fr}}
 .link-edit{display:grid;grid-template-columns:1fr 1.6fr;gap:8px;margin:8px 0}.link-edit input{margin:0}
 @media (max-width:900px){
 .layout{display:block}.side{position:sticky;z-index:20;height:auto;width:auto;padding:10px 12px;display:flex;align-items:center;gap:10px;overflow-x:auto}

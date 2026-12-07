@@ -116,6 +116,14 @@
     });
   });
 
+  // «+ Добавить ссылку»: показать форму
+  var addBtn = document.querySelector("[data-add-link]");
+  if (addBtn) {
+    var addForm = document.querySelector(".add-form");
+    addBtn.addEventListener("click", function () { addForm.hidden = false; addBtn.hidden = true; addForm.querySelector("input[name=name]").focus(); });
+    document.querySelector("[data-add-cancel]").addEventListener("click", function () { addForm.hidden = true; addBtn.hidden = false; });
+  }
+
   var texts = document.querySelector('form[action="/admin/texts"], form[action="/admin/raw"]');
   var lf = document.getElementById("letters-form");
   if (texts) {
