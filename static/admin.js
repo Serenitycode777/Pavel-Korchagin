@@ -33,7 +33,7 @@
   });
 
   // подсветка пункта меню слева по тому, что сейчас на экране
-  var items = { materials: document.querySelector('.side a.item[href$="#materials"]'), letters: document.querySelector('.side a.item[href$="#letters"]'), texts: document.querySelector('.side a.item[href$="#texts"]') };
+  var items = { materials: document.querySelector('.side a.item[href$="#materials"]'), letters: document.querySelector('.side a.item[href$="#letters"]'), texts: document.querySelector('.side a.item[href$="#texts"]'), links: document.querySelector('.side a.item[href$="#links"]') };
   function setActive(key) {
     if (!items[key]) return;
     document.querySelectorAll(".side a.item").forEach(function (a) { a.classList.remove("active"); });
@@ -43,7 +43,7 @@
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) { if (en.isIntersecting) setActive(en.target.id); });
     }, { rootMargin: "-40% 0px -55% 0px" });
-    ["materials", "letters", "texts"].forEach(function (id) { var el = document.getElementById(id); if (el) io.observe(el); });
+    ["materials", "letters", "texts", "links"].forEach(function (id) { var el = document.getElementById(id); if (el) io.observe(el); });
   }
 
   // имя выбранного файла в кнопке выбора
@@ -103,6 +103,16 @@
       function ok() { copy.textContent = "✓ Скопировано"; copy.classList.add("copied"); setTimeout(function () { copy.textContent = "Скопировать текст"; copy.classList.remove("copied"); }, 2000); }
       if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(t).then(ok, fallback); } else { fallback(); }
       function fallback() { var ta = document.createElement("textarea"); ta.value = t; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); ok(); } catch (e) {} ta.remove(); }
+    });
+  });
+
+  // «Мои ссылки»: копирование адреса
+  document.querySelectorAll("[data-copy-text]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var t = btn.getAttribute("data-copy-text");
+      function ok() { var o = btn.textContent; btn.textContent = "✓ Скопировано"; btn.classList.add("copied"); setTimeout(function () { btn.textContent = o; btn.classList.remove("copied"); }, 1800); }
+      if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(t).then(ok); }
+      else { var ta = document.createElement("textarea"); ta.value = t; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); ok(); } catch (e) {} ta.remove(); }
     });
   });
 

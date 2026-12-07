@@ -25,6 +25,7 @@ MAX_VIDEO = 4 * 1024 ** 3
 MAX_PDF = 200 * 1024 ** 2
 OK_MESSAGES = {"saved": "Тексты сохранены. Платформа уже показывает новую версию.",
                "letters": "Шаблоны писем сохранены.",
+               "links": "Ссылки сохранены.",
                "code": "Код добавлен в базу и уже работает.",
                "video": "Видео загружено и подключено к практике.",
                "pdf": "PDF загружен и подключён к практике.",
@@ -54,7 +55,7 @@ LABELS = {
     "site_title": "Подпись ссылки на сайт", "site_label": "Текст ссылки на сайт", "site_url": "Адрес сайта",
     "copyright": "Имя после ©",
 }
-HIDDEN_KEYS = {"video", "video_file", "letters"}  # видео и письма — в своих разделах
+HIDDEN_KEYS = {"video", "video_file", "letters", "my_links"}  # видео и письма — в своих разделах
 
 PLATFORM_URL = "https://platform.pavelkorchagin.com"
 LETTER_TARIFFS = ("tarif1", "tarif2", "tarif3")
@@ -104,6 +105,15 @@ DEFAULT_LETTERS = {
                        "Доступно 14 дней с момента покупки\n"
                        + _LETTER_TAIL.replace("{ПОМОЩЬ}", "Вопросы и помощь")},
 }
+
+
+DEFAULT_LINKS = [
+    {"name": "Диагностика", "url": "http://quantumtrace.tilda.ws/freesession"},
+    {"name": "Оставить отзыв", "url": "http://quantumtrace.tilda.ws/feedback"},
+    {"name": "Платформа «Целостность»", "url": "https://platform.pavelkorchagin.com"},
+    {"name": "Админка", "url": "https://platform.pavelkorchagin.com/admin"},
+    {"name": "Волшебный мир — группа в Telegram", "url": "https://t.me/+3FciN4Oxzzw2M2Q6"},
+]
 
 
 def render_letter(text, code, tariff_name):
@@ -253,7 +263,7 @@ class Admin:
         doc = f"""<!doctype html><html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow">
 {csrf}<title>{E(title)}</title><link rel="stylesheet" href="/static/fonts.css"><style>{CSS}</style></head><body>{body}
-<script src="/static/admin.js?v=3"></script></body></html>"""
+<script src="/static/admin.js?v=4"></script></body></html>"""
         return web.Response(text=doc, status=status, content_type="text/html", headers={
             "Cache-Control": "no-store", "X-Frame-Options": "DENY", "X-Content-Type-Options": "nosniff",
             "Referrer-Policy": "same-origin",
@@ -308,6 +318,7 @@ class Admin:
                 + item("materials", f"{pre}#materials", "Видео и PDF")
                 + item("letters", f"{pre}#letters", "Письма и коды")
                 + item("texts", f"{pre}#texts", "Тексты") + f'<div class="subs">{sub}</div>'
+                + item("links", f"{pre}#links", "Мои ссылки")
                 + item("raw", "/admin/raw", "Файл целиком")
                 + '<div class="sep"></div>'
                 + f'<a class="item" href="https://{E(request.host)}/" target="_blank" rel="noopener">Открыть платформу ↗</a>'
@@ -322,8 +333,52 @@ class Admin:
                      f'Изменения появятся на платформе сразу после сохранения.</p></div>'
                      f'<form method="post" action="/admin/texts"><input type="hidden" name="_csrf" value="{csrf}">{texts_html(self.C)}'
                      f'<div class="savebar"><button class="btn">Сохранить тексты</button>'
-                     f'<span>Перед каждым сохранением делается резервная копия.</span></div></form></section>')
+                     f'<span>Перед каждым сохранением делается резервная копия.</span></div></form></section>'
+                   + self.links_html(csrf))
         return self.shell(request, tok, "materials", content)
+
+    # --- мои ссылки ---
+    def my_links(self):
+        saved = self.C.get("my_links")
+        if isinstance(saved, list):
+            return [l for l in saved if isinstance(l, dict) and l.get("url")]
+        return [dict(l) for l in DEFAULT_LINKS]
+
+    def links_html(self, csrf):
+        rows = []
+        for l in self.my_links():
+            url = str(l["url"])
+            rows.append(f'<div class="link-row"><div class="link-text"><b>{E(str(l.get("name") or url))}</b>'
+                        f'<span class="muted">{E(url)}</span></div>'
+                        f'<a class="btn" href="{E(url)}" target="_blank" rel="noopener">Открыть ↗</a>'
+                        f'<button class="btn ghost" type="button" data-copy-text="{E(url)}">Копировать</button></div>')
+        edit = []
+        for i, l in enumerate(self.my_links() + [{"name": "", "url": ""}] * 2):
+            edit.append(f'<div class="link-edit"><input name="name_{i}" value="{E(str(l.get("name", "")))}" placeholder="Название">'
+                        f'<input name="url_{i}" value="{E(str(l.get("url", "")))}" placeholder="https://…"></div>')
+        return (f'<section id="links"><div class="sec-head"><h2>Мои ссылки</h2><p class="muted">Быстрый доступ к нужным страницам.</p></div>'
+                f'<div class="card links">{"".join(rows) or "<p class=muted>Ссылок пока нет.</p>"}</div>'
+                f'<details class="group"><summary>Изменить список ссылок</summary><div class="fields">'
+                f'<form method="post" action="/admin/links"><input type="hidden" name="_csrf" value="{csrf}">'
+                f'<p class="muted">Чтобы удалить ссылку, очистите оба поля. Пустые строки внизу — для новых ссылок.</p>{"".join(edit)}'
+                f'<div class="savebar"><button class="btn">Сохранить ссылки</button></div></form></div></details></section>')
+
+    async def save_links(self, request):
+        data = await request.post()
+        self.require(request, data.get("_csrf"))
+        links, i = [], 0
+        while f"url_{i}" in data or f"name_{i}" in data:
+            url = str(data.get(f"url_{i}", "")).strip()
+            name = str(data.get(f"name_{i}", "")).strip()
+            if url:
+                if not re.match(r"^(https?://|mailto:|tel:)", url):
+                    url = "https://" + url
+                links.append({"name": name or url, "url": url})
+            i += 1
+        new = copy.deepcopy(dict(self.C))
+        new["my_links"] = links
+        self.write_data(new)
+        raise web.HTTPFound("/admin?ok=links#links")
 
     def _file_info(self, name):
         path = self.files / name
@@ -699,6 +754,7 @@ def setup(app, C, here, secret, client_ip, db=None, code_hash=None):
         web.post("/admin/raw", a.raw_post), web.post("/admin/youtube", a.youtube), web.post("/admin/video", a.upload),
         web.get("/admin/file/{name}", a.file_preview),
         web.post("/admin/letters", a.save_letters), web.post("/admin/codes/add", a.add_code),
+        web.post("/admin/links", a.save_links),
     ])
     return a
 
@@ -757,8 +813,11 @@ progress{width:100%;height:8px;accent-color:var(--p)}.status{font-size:13px;colo
 .code-big{margin-left:auto;padding:6px 14px;border-radius:12px;background:var(--pd);color:var(--gold);font:700 20px/1.2 ui-monospace,Menlo,monospace;letter-spacing:.12em}
 .letter{margin:0 0 12px;padding:14px 16px;max-height:420px;overflow:auto;white-space:pre-wrap;word-break:break-word;background:#faf8ff;border:1px solid var(--line);border-radius:14px;font:14px/1.5 "Mulish",sans-serif}
 .letter-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:end}.letter-actions .mail{flex:1;min-width:200px;margin:0}
-a.btn{text-decoration:none}.btn.small{padding:7px 12px;font-size:13px}.btn.copied{background:linear-gradient(135deg,#2aa260,#1f8a4c)}
+a.btn{text-decoration:none}.btn.small{padding:7px 12px;font-size:13px}.btn.copied{background:linear-gradient(135deg,#2aa260,#1f8a4c);color:#fff;border-color:#1f8a4c}
 form.inline{margin:0 0 12px}
+.links{padding:6px 20px}.link-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.link-row:last-child{border-bottom:0}.link-text{flex:1;min-width:220px;display:flex;flex-direction:column}.link-text .muted{word-break:break-all}
+.link-edit{display:grid;grid-template-columns:1fr 1.6fr;gap:8px;margin:8px 0}.link-edit input{margin:0}
 @media (max-width:900px){
 .layout{display:block}.side{position:sticky;z-index:20;height:auto;width:auto;padding:10px 12px;display:flex;align-items:center;gap:10px;overflow-x:auto}
 .side .logo{margin:0;font-size:16px;white-space:nowrap}.side nav{flex-direction:row;gap:4px}.side .subs,.side .sep{display:none}.side .item{white-space:nowrap;padding:7px 10px;font-size:14px}
