@@ -26,7 +26,7 @@ KEEP_BACKUPS = 40
 
 LABELS = {
     "site": "Общее", "title": "Название", "author": "Автор", "author_role": "Подпись автора",
-    "telegram": "Telegram (без @)", "tariffs": "Названия тарифов", "tarif1": "Тариф 1", "tarif2": "Тариф 2",
+    "telegram": "Telegram (без @)", "instagram": "Instagram в подвале (без @)", "tariffs": "Названия тарифов", "tarif1": "Тариф 1", "tarif2": "Тариф 2",
     "tarif3": "Тариф 3", "extra_actions": "Доп. кнопки", "diagnostics": "Диагностика (Премиум и VIP)",
     "question": "Вопрос в Telegram (VIP)", "text": "Текст кнопки", "url": "Ссылка", "note": "Пояснение",
     "login": "Страница входа", "heading": "Заголовок", "hint": "Подсказка", "placeholder": "Текст в поле",

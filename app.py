@@ -267,6 +267,11 @@ def home_page(tariff: str = "") -> str:
         extra_html = f'<div class="top-links">{links}</div>'
         if note:
             extra_html += f'<p class="top-note">{E(note)}</p>'
+    ig = str(S.get("instagram") or "").strip().lstrip("@")
+    if ig:  # в подвале — Instagram, остальные ссылки ведут в Telegram
+        footer_link = f'<a href="https://instagram.com/{E(ig)}" target="_blank" rel="noopener">@{E(ig)}</a>'
+    else:
+        footer_link = f'<a href="https://t.me/{E(S["telegram"])}" rel="noopener">@{E(S["telegram"])}</a>'
     body = f"""<header class="top">
   <div class="wrap">
     <div class="top-card cosmic">
@@ -289,7 +294,7 @@ def home_page(tariff: str = "") -> str:
     <div><b>{E(S["author"])}</b><span>{E(S["author_role"])}</span></div>
   </div>
 </main>
-<footer class="wrap">{E(H["footer"])} <a href="https://t.me/{E(S["telegram"])}" rel="noopener">@{E(S["telegram"])}</a></footer>
+<footer class="wrap">{E(H["footer"])} {footer_link}</footer>
 <dialog id="intro" class="modal" aria-labelledby="intro-t">
   <div class="modal-head">
     <h3 id="intro-t">{E(H["intro_title"])}</h3>
