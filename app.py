@@ -435,7 +435,7 @@ def make_app():
                     web.static("/static", HERE / "static")])
     app.on_response_prepare.append(_static_cache)
     import admin  # админка: /admin (тексты и видео)
-    admin.setup(app, C, HERE, SECRET, client_ip)
+    admin.setup(app, C, HERE, SECRET, client_ip, DB, code_hash)
     return app
 
 

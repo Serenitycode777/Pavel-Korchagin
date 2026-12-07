@@ -24,6 +24,8 @@ VIDEO_EXT = {".mp4", ".m4v", ".webm", ".mov"}
 MAX_VIDEO = 4 * 1024 ** 3
 MAX_PDF = 200 * 1024 ** 2
 OK_MESSAGES = {"saved": "Тексты сохранены. Платформа уже показывает новую версию.",
+               "letters": "Шаблоны писем сохранены.",
+               "code": "Код добавлен в базу и уже работает.",
                "video": "Видео загружено и подключено к практике.",
                "pdf": "PDF загружен и подключён к практике.",
                "yt": "Источник видео сохранён.",
@@ -52,7 +54,60 @@ LABELS = {
     "site_title": "Подпись ссылки на сайт", "site_label": "Текст ссылки на сайт", "site_url": "Адрес сайта",
     "copyright": "Имя после ©",
 }
-HIDDEN_KEYS = {"video", "video_file"}  # управляются в разделе «Видео»
+HIDDEN_KEYS = {"video", "video_file", "letters"}  # видео и письма — в своих разделах
+
+PLATFORM_URL = "https://platform.pavelkorchagin.com"
+LETTER_TARIFFS = ("tarif1", "tarif2", "tarif3")
+_LETTER_HEAD = """Здравствуй! 🌿
+
+Оплата получена, спасибо! Добро пожаловать в программу «Целостность» ✨
+
+Твой тариф: {ТАРИФ}
+
+━━━━━━━━━━━━━━━
+🔑 ТВОЙ КОД ДОСТУПА:
+
+        {КОД}
+
+━━━━━━━━━━━━━━━
+
+👉 Вход на платформу:
+{ССЫЛКА}
+
+Как войти:
+1. Открой ссылку выше
+2. Введи код в поле «Код доступа»
+3. Нажми «Войти»
+
+Код можно вводить в любой раскладке и без дефиса.
+
+"""
+_LETTER_TAIL = """
+Пожалуйста, не передавай код другим людям — он личный.
+
+{ПОМОЩЬ}: @pavelkorchagin_master1
+
+Павел Корчагин"""
+DEFAULT_LETTERS = {
+    "tarif1": {"code": "343433", "subject": "Доступ к программе «Целостность»",
+               "body": _LETTER_HEAD + "Что тебя ждёт: 5 практик в видео с подробным описанием и PDF к каждой. "
+                       "Проходи их по кругу, примерно два раза в неделю.\n"
+                       + _LETTER_TAIL.replace("{ПОМОЩЬ}", "Если что-то не открывается, напиши мне")},
+    "tarif2": {"code": "575789", "subject": "Доступ к программе «Целостность» — тариф Премиум",
+               "body": _LETTER_HEAD + "Что тебя ждёт:\n• 5 практик в видео с подробным описанием и PDF к каждой\n"
+                       "• Диагностика со мной: запишись через кнопку «Записаться на диагностику» на странице практик\n"
+                       + _LETTER_TAIL.replace("{ПОМОЩЬ}", "Если что-то не открывается, напиши мне")},
+    "tarif3": {"code": "339955", "subject": "Доступ к программе «Целостность» — тариф VIP",
+               "body": _LETTER_HEAD + "Что тебя ждёт:\n• 5 практик в видео с подробным описанием и PDF к каждой\n"
+                       "• Диагностика со мной: запишись через кнопку «Записаться на диагностику» на странице практик\n"
+                       "• Личное сопровождение: задавай вопросы по практикам в Telegram, я отвечаю в течение 24 часов. "
+                       "Доступно 14 дней с момента покупки\n"
+                       + _LETTER_TAIL.replace("{ПОМОЩЬ}", "Вопросы и помощь")},
+}
+
+
+def render_letter(text, code, tariff_name):
+    return text.replace("{КОД}", code).replace("{ССЫЛКА}", PLATFORM_URL).replace("{ТАРИФ}", tariff_name)
 
 
 # ---------- пароль ----------
@@ -124,8 +179,9 @@ def dec_path(s, data):
 
 
 class Admin:
-    def __init__(self, C, here: Path, secret: bytes, client_ip):
+    def __init__(self, C, here: Path, secret: bytes, client_ip, db=None, code_hash=None):
         self.C, self.here, self.secret, self.client_ip = C, here, secret, client_ip
+        self.db, self.code_hash = db, code_hash
         self.content = here / "content.yaml"
         self.files = here / "files"
         self.backups = here / "data" / "content-backups"
@@ -197,7 +253,7 @@ class Admin:
         doc = f"""<!doctype html><html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow">
 {csrf}<title>{E(title)}</title><link rel="stylesheet" href="/static/fonts.css"><style>{CSS}</style></head><body>{body}
-<script src="/static/admin.js?v=2"></script></body></html>"""
+<script src="/static/admin.js?v=3"></script></body></html>"""
         return web.Response(text=doc, status=status, content_type="text/html", headers={
             "Cache-Control": "no-store", "X-Frame-Options": "DENY", "X-Content-Type-Options": "nosniff",
             "Referrer-Policy": "same-origin",
@@ -250,6 +306,7 @@ class Admin:
             return f'<a class="{cls}" href="{href}"{extra}>{text}</a>'
         side = (f'<aside class="side cosmic"><div class="logo">Целостность<span>админка</span></div><nav>'
                 + item("materials", f"{pre}#materials", "Видео и PDF")
+                + item("letters", f"{pre}#letters", "Письма и коды")
                 + item("texts", f"{pre}#texts", "Тексты") + f'<div class="subs">{sub}</div>'
                 + item("raw", "/admin/raw", "Файл целиком")
                 + '<div class="sep"></div>'
@@ -260,7 +317,7 @@ class Admin:
     async def dashboard(self, request):
         tok = self.require(request)
         csrf = self.csrf(tok)
-        content = (self.materials_html(csrf)
+        content = (self.materials_html(csrf) + self.letters_html(csrf)
                    + f'<section id="texts"><div class="sec-head"><h2>Тексты</h2><p class="muted">Нажмите на раздел, чтобы открыть его. '
                      f'Изменения появятся на платформе сразу после сохранения.</p></div>'
                      f'<form method="post" action="/admin/texts"><input type="hidden" name="_csrf" value="{csrf}">{texts_html(self.C)}'
@@ -314,6 +371,114 @@ class Admin:
 </div></article>""")
         out.append("</div></section>")
         return "".join(out)
+
+    # --- письма и коды ---
+    def letters(self):
+        saved = self.C.get("letters") or {}
+        out = {}
+        for t in LETTER_TARIFFS:
+            d = dict(DEFAULT_LETTERS[t])
+            d.update({k: v for k, v in (saved.get(t) or {}).items() if isinstance(v, str)})
+            out[t] = d
+        return out
+
+    def code_status(self, code):
+        if not self.db or not self.code_hash:
+            return "unknown", "", None
+        row = self.db.execute("SELECT * FROM codes WHERE code_hash=?", (self.code_hash(code),)).fetchone()
+        tariffs = self.C.get("tariffs", {})
+        if not row:
+            return "missing", "Кода нет в базе — по нему пока нельзя войти", None
+        tname = tariffs.get(row["tariff"] or "tarif1", row["tariff"] or "")
+        if row["revoked"]:
+            return "bad", f"Код отозван (тариф {tname})", row
+        if row["expires"] and row["expires"] < time.time():
+            return "bad", f"Срок кода истёк (тариф {tname})", row
+        until = time.strftime("%d.%m.%Y", time.localtime(row["expires"])) if row["expires"] else "бессрочно"
+        return "ok", f"Код работает · тариф {tname} · до {until} · входов: {row['uses']}", row
+
+    def letters_html(self, csrf):
+        tariffs = self.C.get("tariffs", {})
+        L = self.letters()
+        cards = []
+        for t in LETTER_TARIFFS:
+            d = L[t]
+            name = tariffs.get(t, t)
+            st, text, row = self.code_status(d["code"])
+            badge = {"ok": "file", "missing": "none", "bad": "yt"}.get(st, "none")
+            mismatch = ""
+            if row is not None and (row["tariff"] or "tarif1") != t:
+                mismatch = f'<p class="flash bad">Внимание: этот код в базе привязан к другому тарифу ({E(tariffs.get(row["tariff"] or "tarif1", ""))}).</p>'
+            add = ""
+            if st == "missing":
+                add = (f'<form class="inline" method="post" action="/admin/codes/add"><input type="hidden" name="_csrf" value="{csrf}">'
+                       f'<input type="hidden" name="tariff" value="{t}"><input type="hidden" name="code" value="{E(d["code"])}">'
+                       f'<button class="btn ghost small">Добавить код в базу (на год)</button></form>')
+            preview = render_letter(d["body"], d["code"], name)
+            cards.append(f"""<article class="mat letter-card" data-tariff="{E(name)}">
+<header class="mat-head"><span class="num">{LETTER_TARIFFS.index(t) + 1}</span><h3>{E(name)}</h3>
+ <span class="code-big" data-code-view>{E(d["code"])}</span></header>
+<p class="now"><span class="pill {badge}">{"Активен" if st == "ok" else ("Нет в базе" if st == "missing" else "Проблема")}</span>{E(text)}</p>
+{mismatch}{add}
+<div class="mat-cols">
+ <div class="col">
+  <h4>Шаблон</h4>
+  <label>Код доступа<input name="code_{t}" form="letters-form" value="{E(d["code"])}" data-code></label>
+  <label>Тема письма<input name="subject_{t}" form="letters-form" value="{E(d["subject"])}" data-subject></label>
+  <label>Текст <span class="muted">({{КОД}}, {{ССЫЛКА}} и {{ТАРИФ}} подставляются сами)</span>
+   <textarea name="body_{t}" form="letters-form" rows="14" data-body>{E(d["body"])}</textarea></label>
+ </div>
+ <div class="col">
+  <h4>Готовое письмо</h4>
+  <pre class="letter" data-preview>{E(preview)}</pre>
+  <div class="letter-actions">
+   <button class="btn" type="button" data-copy>Скопировать текст</button>
+   <label class="mail">Email клиента (необязательно)<input type="email" data-email placeholder="client@mail.ru"></label>
+   <a class="btn ghost" data-mail href="#">Отправить письмо</a>
+  </div>
+ </div>
+</div></article>""")
+        return (f'<section id="letters"><div class="sec-head"><h2>Письма и коды</h2><p class="muted">Письмо клиенту после оплаты: '
+                f'скопируйте текст (для Telegram/WhatsApp) или нажмите «Отправить письмо» — откроется ваша почта с готовым письмом. '
+                f'Адрес платформы: <a href="{PLATFORM_URL}" target="_blank">{PLATFORM_URL}</a></p></div>'
+                f'<form id="letters-form" method="post" action="/admin/letters"><input type="hidden" name="_csrf" value="{csrf}"></form>'
+                f'<div class="mat-list">{"".join(cards)}</div>'
+                f'<div class="savebar"><button class="btn" form="letters-form">Сохранить шаблоны</button>'
+                f'<span>Сохраняются код, тема и текст для всех трёх тарифов.</span></div></section>')
+
+    async def save_letters(self, request):
+        data = await request.post()
+        self.require(request, data.get("_csrf"))
+        new = copy.deepcopy(dict(self.C))
+        letters = {}
+        for t in LETTER_TARIFFS:
+            d = {}
+            for k in ("code", "subject", "body"):
+                v = str(data.get(f"{k}_{t}", "")).replace("\r\n", "\n")
+                d[k] = v.strip() if k != "body" else v.rstrip()
+            if not d["code"]:
+                d["code"] = DEFAULT_LETTERS[t]["code"]
+            letters[t] = d
+        new["letters"] = letters
+        self.write_data(new)
+        raise web.HTTPFound("/admin?ok=letters#letters")
+
+    async def add_code(self, request):
+        data = await request.post()
+        self.require(request, data.get("_csrf"))
+        code, tariff = str(data.get("code", "")).strip(), str(data.get("tariff", ""))
+        if tariff not in LETTER_TARIFFS or not self.db or not self.code_hash:
+            raise web.HTTPFound("/admin?err=" + _q("Не удалось добавить код") + "#letters")
+        if len(re.sub(r"[^A-Za-z0-9А-Яа-я]", "", code)) < 6:
+            raise web.HTTPFound("/admin?err=" + _q("Код слишком короткий: нужно минимум 6 знаков") + "#letters")
+        import sqlite3
+        try:
+            self.db.execute("INSERT INTO codes (code_hash, note, created, expires, tariff) VALUES (?,?,?,?,?)",
+                            (self.code_hash(code), "из админки: шаблон письма", time.time(), time.time() + 365 * 86400, tariff))
+            self.db.commit()
+        except sqlite3.IntegrityError:
+            raise web.HTTPFound("/admin?err=" + _q("Такой код уже есть в базе") + "#letters")
+        raise web.HTTPFound("/admin?ok=code#letters")
 
     async def file_preview(self, request):
         self.require(request)
@@ -526,13 +691,14 @@ def ctx_title(C, path):
     return " › ".join(parts)
 
 
-def setup(app, C, here, secret, client_ip):
-    a = Admin(C, Path(here), secret, client_ip)
+def setup(app, C, here, secret, client_ip, db=None, code_hash=None):
+    a = Admin(C, Path(here), secret, client_ip, db, code_hash)
     app.add_routes([
         web.get("/admin", a.dashboard), web.get("/admin/login", a.login_get), web.post("/admin/login", a.login_post),
         web.get("/admin/logout", a.logout), web.post("/admin/texts", a.save_texts), web.get("/admin/raw", a.raw_get),
         web.post("/admin/raw", a.raw_post), web.post("/admin/youtube", a.youtube), web.post("/admin/video", a.upload),
         web.get("/admin/file/{name}", a.file_preview),
+        web.post("/admin/letters", a.save_letters), web.post("/admin/codes/add", a.add_code),
     ])
     return a
 
@@ -588,6 +754,11 @@ progress{width:100%;height:8px;accent-color:var(--p)}.status{font-size:13px;colo
 .flash{padding:10px 14px;border-radius:10px}.bad.flash{background:var(--badbg);color:var(--bad)}
 .login{min-height:100vh;display:grid;place-items:center;padding:20px}
 .login-card{width:100%;max-width:400px;background:#fff;color:var(--ink);border-radius:30px;padding:32px;box-shadow:0 24px 60px rgba(30,20,80,.35)}.login-card .logo{color:var(--pd);margin:0 0 18px}
+.code-big{margin-left:auto;padding:6px 14px;border-radius:12px;background:var(--pd);color:var(--gold);font:700 20px/1.2 ui-monospace,Menlo,monospace;letter-spacing:.12em}
+.letter{margin:0 0 12px;padding:14px 16px;max-height:420px;overflow:auto;white-space:pre-wrap;word-break:break-word;background:#faf8ff;border:1px solid var(--line);border-radius:14px;font:14px/1.5 "Mulish",sans-serif}
+.letter-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:end}.letter-actions .mail{flex:1;min-width:200px;margin:0}
+a.btn{text-decoration:none}.btn.small{padding:7px 12px;font-size:13px}.btn.copied{background:linear-gradient(135deg,#2aa260,#1f8a4c)}
+form.inline{margin:0 0 12px}
 @media (max-width:900px){
 .layout{display:block}.side{position:sticky;z-index:20;height:auto;width:auto;padding:10px 12px;display:flex;align-items:center;gap:10px;overflow-x:auto}
 .side .logo{margin:0;font-size:16px;white-space:nowrap}.side nav{flex-direction:row;gap:4px}.side .subs,.side .sep{display:none}.side .item{white-space:nowrap;padding:7px 10px;font-size:14px}
@@ -595,7 +766,7 @@ progress{width:100%;height:8px;accent-color:var(--p)}.status{font-size:13px;colo
 .toast{left:12px;right:12px;top:auto;bottom:16px;max-width:none}}
 @media (prefers-color-scheme:dark){:root{--ink:#ece8f5;--muted:#b2a9c8;--line:#352c47;--bg:#17131f;--card:#211b2d;--pl:#352a4f}
 input,textarea{background:#17131f;color:#ece8f5;border-color:#433859}.drop{background:#1d1729;color:#c8b6f5}label{color:#cfc6e4}a{color:#c8b6f5}
-.login-card{background:#211b2d}.login-card .logo{color:#fff}.pill.none{background:#333;color:#bbb}}
+.login-card{background:#211b2d}.letter{background:#1d1729}.login-card .logo{color:#fff}.pill.none{background:#333;color:#bbb}}
 """
 
 

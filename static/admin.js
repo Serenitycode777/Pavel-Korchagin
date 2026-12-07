@@ -33,7 +33,7 @@
   });
 
   // подсветка пункта меню слева по тому, что сейчас на экране
-  var items = { materials: document.querySelector('.side a.item[href$="#materials"]'), texts: document.querySelector('.side a.item[href$="#texts"]') };
+  var items = { materials: document.querySelector('.side a.item[href$="#materials"]'), letters: document.querySelector('.side a.item[href$="#letters"]'), texts: document.querySelector('.side a.item[href$="#texts"]') };
   function setActive(key) {
     if (!items[key]) return;
     document.querySelectorAll(".side a.item").forEach(function (a) { a.classList.remove("active"); });
@@ -43,7 +43,7 @@
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) { if (en.isIntersecting) setActive(en.target.id); });
     }, { rootMargin: "-40% 0px -55% 0px" });
-    ["materials", "texts"].forEach(function (id) { var el = document.getElementById(id); if (el) io.observe(el); });
+    ["materials", "letters", "texts"].forEach(function (id) { var el = document.getElementById(id); if (el) io.observe(el); });
   }
 
   // имя выбранного файла в кнопке выбора
@@ -84,7 +84,30 @@
     });
   });
 
+  // письма: живой предпросмотр, копирование, письмо в почте
+  var URL_PLATFORM = "https://platform.pavelkorchagin.com";
+  document.querySelectorAll(".letter-card").forEach(function (card) {
+    var code = card.querySelector("[data-code]"), subj = card.querySelector("[data-subject]"), body = card.querySelector("[data-body]");
+    var pre = card.querySelector("[data-preview]"), view = card.querySelector("[data-code-view]");
+    var email = card.querySelector("[data-email]"), mail = card.querySelector("[data-mail]"), copy = card.querySelector("[data-copy]");
+    var tariff = card.getAttribute("data-tariff");
+    function text() { return body.value.split("{КОД}").join(code.value.trim()).split("{ССЫЛКА}").join(URL_PLATFORM).split("{ТАРИФ}").join(tariff); }
+    function update() {
+      pre.textContent = text(); view.textContent = code.value.trim();
+      mail.href = "mailto:" + email.value.trim().replace(/[\s?&#,;]/g, "") + "?subject=" + encodeURIComponent(subj.value) + "&body=" + encodeURIComponent(text());
+    }
+    [code, subj, body, email].forEach(function (el) { el.addEventListener("input", update); });
+    update();
+    copy.addEventListener("click", function () {
+      var t = text();
+      function ok() { copy.textContent = "✓ Скопировано"; copy.classList.add("copied"); setTimeout(function () { copy.textContent = "Скопировать текст"; copy.classList.remove("copied"); }, 2000); }
+      if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(t).then(ok, fallback); } else { fallback(); }
+      function fallback() { var ta = document.createElement("textarea"); ta.value = t; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); ok(); } catch (e) {} ta.remove(); }
+    });
+  });
+
   var texts = document.querySelector('form[action="/admin/texts"], form[action="/admin/raw"]');
+  var lf = document.getElementById("letters-form");
   if (texts) {
     var dirty = false;
     texts.addEventListener("input", function () { dirty = true; });
