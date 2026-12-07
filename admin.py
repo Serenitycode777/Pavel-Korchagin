@@ -22,6 +22,13 @@ COOKIE = "celostnost_admin"
 SESSION_HOURS = 12
 VIDEO_EXT = {".mp4", ".m4v", ".webm", ".mov"}
 MAX_VIDEO = 4 * 1024 ** 3
+MAX_PDF = 200 * 1024 ** 2
+OK_MESSAGES = {"saved": "Тексты сохранены. Платформа уже показывает новую версию.",
+               "video": "Видео загружено и подключено к практике.",
+               "pdf": "PDF загружен и подключён к практике.",
+               "yt": "Источник видео сохранён.",
+               "raw": "Файл content.yaml сохранён."}
+GROUP_ORDER_HINT = ("site", "home", "practices", "footer", "login", "tariffs", "extra_actions")
 KEEP_BACKUPS = 40
 
 LABELS = {
@@ -189,12 +196,12 @@ class Admin:
         csrf = f'<meta name="csrf" content="{self.csrf(tok)}">' if tok else ""
         doc = f"""<!doctype html><html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow">
-{csrf}<title>{E(title)}</title><style>{CSS}</style></head><body>{body}
-<script src="/static/admin.js"></script></body></html>"""
+{csrf}<title>{E(title)}</title><link rel="stylesheet" href="/static/fonts.css"><style>{CSS}</style></head><body>{body}
+<script src="/static/admin.js?v=2"></script></body></html>"""
         return web.Response(text=doc, status=status, content_type="text/html", headers={
             "Cache-Control": "no-store", "X-Frame-Options": "DENY", "X-Content-Type-Options": "nosniff",
             "Referrer-Policy": "same-origin",
-            "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'unsafe-inline'; "
+            "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
                                        "img-src 'self' data:; media-src 'self'; frame-ancestors 'none'"})
 
     async def login_get(self, request):
@@ -225,52 +232,97 @@ class Admin:
         resp.del_cookie(COOKIE, path="/admin")
         raise resp
 
+    def shell(self, request, tok, active, content, title="Админка"):
+        """Общий каркас: меню слева (на компьютере), сверху (на телефоне), зелёное сообщение после сохранения."""
+        ok = OK_MESSAGES.get(request.query.get("ok", ""), "")
+        err = request.query.get("err", "")
+        toast = ""
+        if ok:
+            toast = f'<div class="toast ok" role="status"><span class="tick">✓</span>{E(ok)}</div>'
+        elif err:
+            toast = f'<div class="toast bad" role="alert">{E(err)}</div>'
+        groups = [g for g in GROUP_ORDER_HINT if g in self.C] + [g for g in self.C if g not in GROUP_ORDER_HINT]
+        on_dash = active != "raw"
+        pre = "" if on_dash else "/admin"
+        sub = "".join(f'<a class="sub" href="{pre}#g-{E(g)}">{E(group_title(g))}</a>' for g in groups)
+        def item(key, href, text, extra=""):
+            cls = "item active" if key == active else "item"
+            return f'<a class="{cls}" href="{href}"{extra}>{text}</a>'
+        side = (f'<aside class="side cosmic"><div class="logo">Целостность<span>админка</span></div><nav>'
+                + item("materials", f"{pre}#materials", "Видео и PDF")
+                + item("texts", f"{pre}#texts", "Тексты") + f'<div class="subs">{sub}</div>'
+                + item("raw", "/admin/raw", "Файл целиком")
+                + '<div class="sep"></div>'
+                + f'<a class="item" href="https://{E(request.host)}/" target="_blank" rel="noopener">Открыть платформу ↗</a>'
+                + '<a class="item" href="/admin/logout">Выйти</a></nav></aside>')
+        return self.page(title, f'<div class="layout">{side}<main class="content">{toast}{content}</main></div>', tok)
+
     async def dashboard(self, request):
         tok = self.require(request)
-        msg = {"saved": "Тексты сохранены. Платформа уже показывает новую версию.",
-               "video": "Видео загружено и подключено к практике.",
-               "yt": "Источник видео обновлён.",
-               "raw": "Файл content.yaml сохранён."}.get(request.query.get("ok", ""), "")
-        err = request.query.get("err", "")
         csrf = self.csrf(tok)
-        body = [f'<header><b>Целостность · админка</b><nav><a href="#texts">Тексты</a><a href="#videos">Видео</a>'
-                f'<a href="/admin/raw">Файл целиком</a><a href="https://{E(request.host)}/" target="_blank">Платформа ↗</a>'
-                f'<a href="/admin/logout">Выйти</a></nav></header><main>']
-        if msg:
-            body.append(f'<p class="flash ok">{E(msg)}</p>')
-        if err:
-            body.append(f'<p class="flash bad">{E(err)}</p>')
-        body.append(self.videos_html(csrf))
-        body.append(f'<section id="texts"><h2>Тексты</h2><form method="post" action="/admin/texts">'
-                    f'<input type="hidden" name="_csrf" value="{csrf}">{texts_html(self.C)}'
-                    f'<div class="savebar"><button class="btn">Сохранить тексты</button>'
-                    f'<span>Перед каждым сохранением делается резервная копия.</span></div></form></section></main>')
-        return self.page("Админка", "".join(body), tok)
+        content = (self.materials_html(csrf)
+                   + f'<section id="texts"><div class="sec-head"><h2>Тексты</h2><p class="muted">Нажмите на раздел, чтобы открыть его. '
+                     f'Изменения появятся на платформе сразу после сохранения.</p></div>'
+                     f'<form method="post" action="/admin/texts"><input type="hidden" name="_csrf" value="{csrf}">{texts_html(self.C)}'
+                     f'<div class="savebar"><button class="btn">Сохранить тексты</button>'
+                     f'<span>Перед каждым сохранением делается резервная копия.</span></div></form></section>')
+        return self.shell(request, tok, "materials", content)
 
-    def videos_html(self, csrf):
-        out = ['<section id="videos"><h2>Видео практик</h2><p class="muted">Лучше всего MP4 (H.264). '
-               'Файлы .mov открываются не во всех браузерах. Загрузка большого файла может занять несколько минут — не закрывайте страницу.</p>']
+    def _file_info(self, name):
+        path = self.files / name
+        if not name or not path.exists():
+            return None
+        return f'{path.stat().st_size / 1024 ** 2:.1f} МБ'
+
+    def materials_html(self, csrf):
+        out = ['<section id="materials"><div class="sec-head"><h2>Видео и PDF</h2><p class="muted">Видео: лучше всего MP4 (H.264), '
+               'файлы .mov открываются не во всех браузерах. Большой файл грузится несколько минут — не закрывайте страницу. '
+               'PDF до 200 МБ.</p></div><div class="mat-list">']
         for p in self.C.get("practices", []):
             n = p.get("number")
-            vf = p.get("video_file")
-            if vf and (self.files / vf).exists():
-                size = (self.files / vf).stat().st_size / 1024 ** 2
-                now = f'Сейчас: файл <b>{E(vf)}</b> ({size:.0f} МБ)'
+            vf = p.get("video_file") or ""
+            vsize = self._file_info(vf)
+            if vsize:
+                vnow = (f'<span class="pill file">Файл</span><a href="/admin/file/{E(vf)}" target="_blank">{E(vf)}</a> '
+                        f'<span class="muted">{vsize}</span>')
             elif p.get("video"):
-                now = f'Сейчас: YouTube <b>{E(str(p["video"]))}</b>'
+                vnow = f'<span class="pill yt">YouTube</span><b>{E(str(p["video"]))}</b>'
             else:
-                now = "Сейчас: видео нет (показывается «Видео появится скоро»)"
-            out.append(f"""<div class="card"><h3>{n}. {E(str(p.get("title", "")))}</h3><p class="muted">{now}</p>
-<form class="upload" method="post" action="/admin/video?n={n}" enctype="multipart/form-data">
-<input type="hidden" name="_csrf" value="{csrf}">
-<label class="file">Загрузить видео с компьютера<input type="file" name="video" accept="video/*" required></label>
-<button class="btn">Загрузить</button><progress max="100" value="0" hidden></progress><span class="status"></span></form>
-<form class="yt" method="post" action="/admin/youtube"><input type="hidden" name="_csrf" value="{csrf}">
-<input type="hidden" name="n" value="{n}"><label>или YouTube (id или ссылка)
-<input name="video" value="{E(str(p.get("video") or ""))}" placeholder="например JM2nmKn72y4"></label>
-<button class="btn ghost">Показывать YouTube</button></form></div>""")
-        out.append("</section>")
+                vnow = '<span class="pill none">Нет видео</span><span class="muted">показывается «Видео появится скоро»</span>'
+            pf = p.get("pdf") or ""
+            psize = self._file_info(pf)
+            pnow = (f'<span class="pill file">PDF</span><a href="/admin/file/{E(pf)}" target="_blank">{E(pf)}</a> '
+                    f'<span class="muted">{psize}</span>') if psize else '<span class="pill none">Нет PDF</span>'
+            out.append(f"""<article class="mat" id="m{n}">
+<header class="mat-head"><span class="num">{n}</span><h3>{E(str(p.get("title", "")))}</h3></header>
+<div class="mat-cols">
+ <div class="col"><h4>Видео</h4><p class="now">{vnow}</p>
+  <form class="upload" method="post" action="/admin/video?n={n}&amp;kind=video" enctype="multipart/form-data" data-kind="video">
+   <input type="hidden" name="_csrf" value="{csrf}">
+   <label class="drop"><input type="file" name="video" accept="video/*" required><span>Выбрать видео…</span></label>
+   <button class="btn">Загрузить видео</button><progress max="100" value="0" hidden></progress><span class="status"></span></form>
+  <form class="yt" method="post" action="/admin/youtube"><input type="hidden" name="_csrf" value="{csrf}"><input type="hidden" name="n" value="{n}">
+   <label>или YouTube (id или ссылка)<input name="video" value="{E(str(p.get("video") or ""))}" placeholder="например JM2nmKn72y4"></label>
+   <button class="btn ghost">Показывать YouTube</button></form>
+ </div>
+ <div class="col"><h4>PDF</h4><p class="now">{pnow}</p>
+  <form class="upload" method="post" action="/admin/video?n={n}&amp;kind=pdf" enctype="multipart/form-data" data-kind="pdf">
+   <input type="hidden" name="_csrf" value="{csrf}">
+   <label class="drop"><input type="file" name="pdf" accept="application/pdf,.pdf" required><span>Выбрать PDF…</span></label>
+   <button class="btn">Загрузить PDF</button><progress max="100" value="0" hidden></progress><span class="status"></span></form>
+ </div>
+</div></article>""")
+        out.append("</div></section>")
         return "".join(out)
+
+    async def file_preview(self, request):
+        self.require(request)
+        name = request.match_info["name"]
+        allowed = {p.get(k) for p in self.C.get("practices", []) for k in ("pdf", "video_file") if p.get(k)}
+        path = self.files / name
+        if name not in allowed or not path.exists():
+            raise web.HTTPNotFound()
+        return web.FileResponse(path, headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
 
     async def save_texts(self, request):
         data = await request.post()
@@ -304,19 +356,16 @@ class Admin:
 
     async def raw_get(self, request):
         tok = self.require(request)
-        err = request.query.get("err", "")
         backups = sorted(self.backups.glob("content-*.yaml"), reverse=True)[:10] if self.backups.exists() else []
         bl = "".join(f"<li>{E(b.name)}</li>" for b in backups) or "<li>пока нет</li>"
-        body = (f'<header><b>content.yaml целиком</b><nav><a href="/admin">← Назад</a></nav></header><main>'
-                + (f'<p class="flash bad">{E(err)}</p>' if err else "")
-                + f'<p class="muted">Для тех, кто хочет добавить или убрать пункты. Меняйте только текст после двоеточия, '
-                  f'отступы пробелами. Если в файле ошибка, он не сохранится.</p>'
-                  f'<form method="post" action="/admin/raw"><input type="hidden" name="_csrf" value="{self.csrf(tok)}">'
-                  f'<textarea name="raw" class="raw" spellcheck="false">{E(self.content.read_text(encoding="utf-8"))}</textarea>'
-                  f'<div class="savebar"><button class="btn">Сохранить файл</button></div></form>'
-                  f'<h3>Последние резервные копии</h3><ul class="muted">{bl}</ul>'
-                  f'<p class="muted">Копии лежат на сервере в data/content-backups/.</p></main>')
-        return self.page("content.yaml", body, tok)
+        content = (f'<section><div class="sec-head"><h2>content.yaml целиком</h2><p class="muted">Для тех, кто хочет добавить или убрать пункты. '
+                   f'Меняйте только текст после двоеточия, отступы пробелами. Если в файле ошибка, он не сохранится.</p></div>'
+                   f'<form method="post" action="/admin/raw"><input type="hidden" name="_csrf" value="{self.csrf(tok)}">'
+                   f'<textarea name="raw" class="raw" spellcheck="false">{E(self.content.read_text(encoding="utf-8"))}</textarea>'
+                   f'<div class="savebar"><button class="btn">Сохранить файл</button></div></form>'
+                   f'<div class="card"><h3>Последние резервные копии</h3><ul class="muted">{bl}</ul>'
+                   f'<p class="muted">Копии лежат на сервере в data/content-backups/.</p></div></section>')
+        return self.shell(request, tok, "raw", content, "content.yaml")
 
     async def raw_post(self, request):
         data = await request.post()
@@ -342,33 +391,37 @@ class Admin:
         m = re.search(r"(?:v=|youtu\.be/|embed/|shorts/)([\w-]{6,20})", raw)
         vid = m.group(1) if m else raw
         if vid and not re.fullmatch(r"[\w-]{6,20}", vid):
-            raise web.HTTPFound("/admin?err=" + _q("Не похоже на ссылку или id YouTube") + "#videos")
+            raise web.HTTPFound("/admin?err=" + _q("Не похоже на ссылку или id YouTube") + "#materials")
         new["practices"][i]["video"] = vid
         old = new["practices"][i].pop("video_file", None)
         self.write_data(new)
         if old and old.startswith("video-") and (self.files / old).exists():
             (self.files / old).unlink()  # загруженный ранее файл больше не нужен
-        raise web.HTTPFound("/admin?ok=yt#videos")
+        raise web.HTTPFound("/admin?ok=yt#materials")
 
     async def upload(self, request):
         tok = self.require(request, request.headers.get("X-CSRF") or request.query.get("_csrf"))
         n = request.query.get("n", "")
+        kind = "pdf" if request.query.get("kind") == "pdf" else "video"
         new = copy.deepcopy(dict(self.C))
         i = self._practice(new, n)
         reader = await request.multipart()
         part = await reader.next()
-        while part is not None and part.name != "video":
+        while part is not None and part.name != kind:
             if part.name == "_csrf" and not request.headers.get("X-CSRF"):
                 if not hmac.compare_digest((await part.text()).strip(), self.csrf(tok)):
                     raise web.HTTPForbidden(text="Сессия устарела")
             part = await reader.next()
         if part is None or not part.filename:
-            return _upload_reply(request, False, "Файл не выбран")
+            return _upload_reply(request, False, "Файл не выбран", kind)
         ext = Path(part.filename).suffix.lower()
-        if ext not in VIDEO_EXT:
-            return _upload_reply(request, False, "Нужен видеофайл: mp4, mov, m4v или webm")
+        if kind == "video" and ext not in VIDEO_EXT:
+            return _upload_reply(request, False, "Нужен видеофайл: mp4, mov, m4v или webm", kind)
+        if kind == "pdf" and ext != ".pdf":
+            return _upload_reply(request, False, "Нужен файл .pdf", kind)
+        limit = MAX_PDF if kind == "pdf" else MAX_VIDEO
         self.files.mkdir(exist_ok=True)
-        name = f"video-{int(n)}-{time.strftime('%Y%m%d-%H%M%S')}{ext}"
+        name = f"{kind}-{int(n)}-{time.strftime('%Y%m%d-%H%M%S')}{ext}"
         tmp = self.files / f".upload-{secrets.token_hex(6)}"
         size = 0
         try:
@@ -377,22 +430,26 @@ class Admin:
                     chunk = await part.read_chunk(1024 * 1024)
                     if not chunk:
                         break
+                    if size == 0 and kind == "pdf" and not chunk.startswith(b"%PDF"):
+                        raise ValueError("это не PDF-файл")
                     size += len(chunk)
-                    if size > MAX_VIDEO:
-                        raise ValueError("Файл больше 4 ГБ")
+                    if size > limit:
+                        raise ValueError("файл слишком большой (PDF до 200 МБ, видео до 4 ГБ)")
                     f.write(chunk)
             if size == 0:
-                raise ValueError("Пустой файл")
+                raise ValueError("пустой файл")
             os.replace(tmp, self.files / name)
         except Exception as e:
             tmp.unlink(missing_ok=True)
-            return _upload_reply(request, False, f"Не загружено: {e}")
-        old = new["practices"][i].get("video_file")
-        new["practices"][i]["video_file"] = name
+            return _upload_reply(request, False, f"Не загружено: {e}", kind)
+        key = "pdf" if kind == "pdf" else "video_file"
+        old = new["practices"][i].get(key)
+        new["practices"][i][key] = name
         self.write_data(new)
-        if old and old != name and old.startswith("video-") and (self.files / old).exists():
+        # удаляем только файлы, загруженные через админку (исходные technika-*.pdf не трогаем)
+        if old and old != name and old.startswith(kind + "-") and (self.files / old).exists():
             (self.files / old).unlink()
-        return _upload_reply(request, True, f"Готово: {size / 1024 ** 2:.0f} МБ")
+        return _upload_reply(request, True, f"Готово: {size / 1024 ** 2:.1f} МБ", kind)
 
 
 def _q(s):
@@ -400,17 +457,18 @@ def _q(s):
     return quote(s)
 
 
-def _upload_reply(request, ok, text):
+def _upload_reply(request, ok, text, kind="video"):
     if request.headers.get("X-Requested-With") == "fetch":
         return web.json_response({"ok": ok, "text": text}, status=200 if ok else 400)
-    raise web.HTTPFound("/admin?ok=video#videos" if ok else "/admin?err=" + _q(text) + "#videos")
+    raise web.HTTPFound(f"/admin?ok={kind}#materials" if ok else "/admin?err=" + _q(text) + "#materials")
 
 
 def login_html(err=""):
     e = f'<p class="flash bad">{E(err)}</p>' if err else ""
-    return (f'<main class="login"><h1>Админка «Целостность»</h1>{e}<form method="post" action="/admin/login">'
+    return (f'<main class="login cosmic"><div class="login-card"><div class="logo">Целостность<span>админка</span></div>{e}'
+            f'<form method="post" action="/admin/login">'
             f'<label>Пароль<input type="password" name="password" autocomplete="current-password" required autofocus></label>'
-            f'<button class="btn">Войти</button></form></main>')
+            f'<button class="btn wide">Войти</button></form></div></main>')
 
 
 def texts_html(C):
@@ -422,9 +480,9 @@ def texts_html(C):
             order.append(g)
         groups[g].append((path, val, kind))
     out = []
+    order = [g for g in GROUP_ORDER_HINT if g in order] + [g for g in order if g not in GROUP_ORDER_HINT]
     for g in order:
-        title = LABELS.get("footer_block") if g == "footer" else LABELS.get(g, g)
-        out.append(f'<details class="group"{" open" if g in ("site", "home") else ""}><summary>{E(title)}</summary>')
+        out.append(f'<details class="group" id="g-{E(g)}"><summary>{E(group_title(g))}</summary><div class="fields">')
         last_ctx = None
         for path, val, kind in groups[g]:
             ctx = ctx_title(C, path)
@@ -444,8 +502,12 @@ def texts_html(C):
                            f'{E(val)}</textarea></label>')
             else:
                 out.append(f'<label>{E(label)}<input name="{E(name)}" value="{E(val)}"></label>')
-        out.append("</details>")
+        out.append("</div></details>")
     return "".join(out)
+
+
+def group_title(g):
+    return LABELS.get("footer_block") if g == "footer" else LABELS.get(g, g)
 
 
 def ctx_title(C, path):
@@ -470,27 +532,70 @@ def setup(app, C, here, secret, client_ip):
         web.get("/admin", a.dashboard), web.get("/admin/login", a.login_get), web.post("/admin/login", a.login_post),
         web.get("/admin/logout", a.logout), web.post("/admin/texts", a.save_texts), web.get("/admin/raw", a.raw_get),
         web.post("/admin/raw", a.raw_post), web.post("/admin/youtube", a.youtube), web.post("/admin/video", a.upload),
+        web.get("/admin/file/{name}", a.file_preview),
     ])
     return a
 
 
 CSS = """
-*{box-sizing:border-box}body{margin:0;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#f6f4fb;color:#231c33}
-header{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;
-padding:12px 20px;background:#5b3d9b;color:#fff}header nav{display:flex;flex-wrap:wrap;gap:16px}header a{color:#fff}
-main{max-width:860px;margin:0 auto;padding:20px}h2{margin:28px 0 8px}h3{margin:0 0 6px}h4{margin:22px 0 6px;color:#5b3d9b}
-.muted{color:#6b6480;font-size:14px}.card,.group{background:#fff;border:1px solid #e3ddf0;border-radius:12px;padding:16px;margin:12px 0}
-.group summary{font-weight:600;font-size:18px;cursor:pointer}label{display:block;margin:10px 0;font-size:14px;color:#4a4260}
-input,textarea{display:block;width:100%;margin-top:4px;padding:9px 11px;font:inherit;color:#231c33;border:1px solid #cfc6e2;border-radius:8px;background:#fff}
-textarea{resize:vertical}.raw{min-height:70vh;font:13px/1.45 ui-monospace,Menlo,monospace}
-.btn{display:inline-block;padding:10px 18px;border:0;border-radius:8px;background:#5b3d9b;color:#fff;font:inherit;cursor:pointer}
-.btn.ghost{background:#fff;color:#5b3d9b;border:1px solid #5b3d9b}.btn:disabled{opacity:.5}
-.savebar{position:sticky;bottom:0;display:flex;gap:14px;align-items:center;padding:12px 0;background:#f6f4fb;font-size:14px;color:#6b6480}
-.flash{padding:10px 14px;border-radius:8px}.ok{background:#e4f6ec;color:#155c35}.bad{background:#fde8e8;color:#8a1c1c}
-.upload,.yt{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:10px}.upload label,.yt label{flex:1;min-width:220px;margin:0}
-progress{width:100%;height:10px}.status{font-size:14px}.login{max-width:380px;margin:12vh auto}
-@media (prefers-color-scheme:dark){body{background:#17131f;color:#ece8f5}.card,.group{background:#211b2d;border-color:#352c47}
-input,textarea{background:#17131f;color:#ece8f5;border-color:#433859}.savebar{background:#17131f}.muted,label{color:#b2a9c8}h4{color:#b79cf0}}
+:root{--p:#5b3d9b;--pd:#3f2a73;--pl:#f0ebfa;--ink:#2a2240;--muted:#6b6485;--line:#e6e0f3;--bg:#fbfaff;--card:#fff;--ok:#1f8a4c;--okbg:#e3f6ea;--bad:#b3364a;--badbg:#fde8ea;--gold:#f6c978}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;font:15px/1.6 "Mulish",-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+h2,h3,.logo{font-family:"Tenor Sans","Mulish",sans-serif;font-weight:400}
+.cosmic{position:relative;color:#fff;background:radial-gradient(60% 30% at 80% 85%,rgba(255,186,104,.30),transparent 70%),radial-gradient(70% 30% at 10% 15%,rgba(88,116,255,.28),transparent 70%),radial-gradient(80% 40% at 50% 0%,rgba(140,90,230,.30),transparent 70%),linear-gradient(180deg,#2b1b5e 0%,#14102f 60%,#0a0818 100%)}
+.cosmic::before{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;background-image:radial-gradient(1.2px 1.2px at 62% 82%,rgba(255,255,255,.85),transparent),radial-gradient(1px 1px at 20% 27%,rgba(255,255,255,.85),transparent),radial-gradient(1px 1px at 67% 43%,rgba(255,255,255,.85),transparent),radial-gradient(1.5px 1.5px at 24% 94%,#fff,transparent),radial-gradient(1px 1px at 85% 12%,#fff,transparent),radial-gradient(1px 1px at 40% 66%,rgba(255,255,255,.7),transparent),radial-gradient(1.2px 1.2px at 78% 30%,rgba(255,255,255,.8),transparent),radial-gradient(1px 1px at 12% 58%,#fff,transparent)}
+.cosmic>*{position:relative;z-index:1}
+a{color:var(--p)}h2{margin:0 0 4px;font-size:24px}h3{margin:0;font-size:17px}h4{margin:0 0 8px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.muted{color:var(--muted);font-size:13px}
+.layout{display:flex;min-height:100vh}
+.side{position:sticky;top:0;height:100vh;width:260px;flex:none;overflow-y:auto;color:#d9d0f0;padding:26px 14px}
+.logo{font-size:24px;color:#fff;letter-spacing:.03em;margin:0 10px 22px}.logo span{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+.side nav{display:flex;flex-direction:column;gap:2px}
+.side .item{display:block;padding:9px 12px;border-radius:10px;color:#e9e3fa;text-decoration:none;font-weight:500}
+.side .item:hover{background:rgba(255,255,255,.08)}.side .item.active{background:rgba(255,255,255,.14);color:#fff}
+.side .subs{display:flex;flex-direction:column;margin:2px 0 6px 12px;border-left:1px solid rgba(255,255,255,.14)}
+.side .sub{padding:5px 12px;color:#b6a9dc;text-decoration:none;font-size:13px}.side .sub:hover{color:#fff}
+.side .sep{height:1px;background:rgba(255,255,255,.12);margin:14px 6px}
+.content{flex:1;min-width:0;max-width:980px;padding:28px 36px 60px}
+section{margin-bottom:40px}.sec-head{margin-bottom:16px}
+.mat-list{display:grid;gap:16px}
+.mat,.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px 22px;box-shadow:0 10px 30px rgba(63,42,115,.08)}
+.mat-head{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.num{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--pl);color:var(--p);font-weight:700}
+.mat-cols{display:grid;grid-template-columns:1.4fr 1fr;gap:20px}.col{min-width:0}.col+.col{border-left:1px solid var(--line);padding-left:20px}
+.now{margin:0 0 10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px;word-break:break-all}
+.pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600}
+.pill.file{background:var(--okbg);color:var(--ok)}.pill.yt{background:#fdeee0;color:#a1520f}.pill.none{background:#eee;color:#777}
+.upload,.yt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}.yt label{flex:1;min-width:200px;margin:0}
+.drop{position:relative;flex:1;min-width:180px;margin:0;padding:9px 12px;border:1.5px dashed #cbbfe6;border-radius:10px;background:#faf8ff;color:var(--p);cursor:pointer;font-size:14px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.drop:hover{border-color:var(--p)}.drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
+label{display:block;margin:10px 0;font-size:13px;font-weight:500;color:#4a4260}
+input,textarea{display:block;width:100%;margin-top:4px;padding:9px 11px;font:inherit;font-weight:400;color:var(--ink);border:1px solid #d6cdea;border-radius:10px;background:#fff}
+input:focus,textarea:focus{outline:2px solid rgba(91,61,155,.25);border-color:var(--p)}
+textarea{resize:vertical}.raw{min-height:65vh;font:13px/1.45 ui-monospace,Menlo,monospace}
+.btn{display:inline-block;padding:10px 18px;border:0;border-radius:14px;background:linear-gradient(135deg,#6a49b0 0%,#3f2a73 100%);color:#fff;font:inherit;font-weight:700;cursor:pointer;white-space:nowrap;box-shadow:0 8px 20px rgba(91,61,155,.28);transition:transform .1s}
+.btn:hover{transform:translateY(-1px)}.btn.ghost{background:#fff;color:var(--p);border:1px solid var(--p)}.btn:disabled{opacity:.5}.btn.wide{width:100%;padding:12px}
+progress{width:100%;height:8px;accent-color:var(--p)}.status{font-size:13px;color:var(--muted)}
+.group{background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:0 10px 30px rgba(63,42,115,.06);margin:10px 0;overflow:hidden}
+.group summary{padding:16px 20px;font-family:"Tenor Sans","Mulish",sans-serif;font-size:18px;cursor:pointer;list-style:none;display:flex;justify-content:space-between}
+.group summary::-webkit-details-marker{display:none}.group summary::after{content:"+";color:var(--p);font-size:20px;line-height:1}
+.group[open] summary::after{content:"–"}.group[open] summary{border-bottom:1px solid var(--line)}
+.fields{padding:4px 18px 16px}.fields h4{margin:20px 0 4px;color:var(--p);text-transform:none;letter-spacing:0;font-size:14px}
+.savebar{position:sticky;bottom:0;display:flex;gap:14px;align-items:center;padding:14px 0;background:linear-gradient(transparent,var(--bg) 30%);font-size:13px;color:var(--muted)}
+.toast{position:fixed;top:18px;right:18px;z-index:50;max-width:420px;display:flex;gap:10px;align-items:center;padding:14px 18px;border-radius:12px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.15);transition:opacity .4s,transform .4s}
+.toast.ok{background:var(--ok);color:#fff}.toast.bad{background:var(--bad);color:#fff}.toast.hide{opacity:0;transform:translateY(-10px);pointer-events:none}
+.tick{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.25)}
+.flash{padding:10px 14px;border-radius:10px}.bad.flash{background:var(--badbg);color:var(--bad)}
+.login{min-height:100vh;display:grid;place-items:center;padding:20px}
+.login-card{width:100%;max-width:400px;background:#fff;color:var(--ink);border-radius:30px;padding:32px;box-shadow:0 24px 60px rgba(30,20,80,.35)}.login-card .logo{color:var(--pd);margin:0 0 18px}
+@media (max-width:900px){
+.layout{display:block}.side{position:sticky;z-index:20;height:auto;width:auto;padding:10px 12px;display:flex;align-items:center;gap:10px;overflow-x:auto}
+.side .logo{margin:0;font-size:16px;white-space:nowrap}.side nav{flex-direction:row;gap:4px}.side .subs,.side .sep{display:none}.side .item{white-space:nowrap;padding:7px 10px;font-size:14px}
+.content{padding:18px 14px 50px}.mat-cols{grid-template-columns:1fr}.col+.col{border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:14px}
+.toast{left:12px;right:12px;top:auto;bottom:16px;max-width:none}}
+@media (prefers-color-scheme:dark){:root{--ink:#ece8f5;--muted:#b2a9c8;--line:#352c47;--bg:#17131f;--card:#211b2d;--pl:#352a4f}
+input,textarea{background:#17131f;color:#ece8f5;border-color:#433859}.drop{background:#1d1729;color:#c8b6f5}label{color:#cfc6e4}a{color:#c8b6f5}
+.login-card{background:#211b2d}.login-card .logo{color:#fff}.pill.none{background:#333;color:#bbb}}
 """
 
 

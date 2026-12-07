@@ -1,14 +1,68 @@
-// Админка: загрузка видео с прогрессом и предупреждение о несохранённых текстах.
+// Админка: загрузка видео/PDF с прогрессом, зелёное сообщение после сохранения, меню разделов.
 (function () {
   var csrf = (document.querySelector('meta[name="csrf"]') || {}).content || "";
+
+  // зелёное сообщение: показать, затем плавно скрыть; убрать ?ok= из адреса, чтобы не повторялось
+  var toast = document.querySelector(".toast");
+  if (toast) {
+    setTimeout(function () { toast.classList.add("hide"); }, toast.classList.contains("ok") ? 5000 : 9000);
+    toast.addEventListener("click", function () { toast.classList.add("hide"); });
+    if (history.replaceState) history.replaceState(null, "", location.pathname + location.hash);
+  }
+
+  // переход к разделу текстов из меню слева: раскрыть его
+  function openFromHash() {
+    var id = location.hash.slice(1);
+    var el = id && document.getElementById(id);
+    if (el && el.tagName === "DETAILS") { el.open = true; }
+  }
+  window.addEventListener("hashchange", openFromHash);
+
+  // после сохранения снова раскрыть те разделы текстов, что были открыты
+  var KEY = "admin-open-groups";
+  try {
+    var saved = JSON.parse(sessionStorage.getItem(KEY) || "[]");
+    saved.forEach(function (id) { var d = document.getElementById(id); if (d) d.open = true; });
+    sessionStorage.removeItem(KEY);
+  } catch (e) {}
+  openFromHash();
+  var tf = document.querySelector('form[action="/admin/texts"]');
+  if (tf) tf.addEventListener("submit", function () {
+    var ids = [].map.call(document.querySelectorAll("details.group[open]"), function (d) { return d.id; });
+    try { sessionStorage.setItem(KEY, JSON.stringify(ids)); } catch (e) {}
+  });
+
+  // подсветка пункта меню слева по тому, что сейчас на экране
+  var items = { materials: document.querySelector('.side a.item[href$="#materials"]'), texts: document.querySelector('.side a.item[href$="#texts"]') };
+  function setActive(key) {
+    if (!items[key]) return;
+    document.querySelectorAll(".side a.item").forEach(function (a) { a.classList.remove("active"); });
+    items[key].classList.add("active");
+  }
+  if ("IntersectionObserver" in window && document.getElementById("texts")) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) { if (en.isIntersecting) setActive(en.target.id); });
+    }, { rootMargin: "-40% 0px -55% 0px" });
+    ["materials", "texts"].forEach(function (id) { var el = document.getElementById(id); if (el) io.observe(el); });
+  }
+
+  // имя выбранного файла в кнопке выбора
+  document.querySelectorAll(".drop input[type=file]").forEach(function (inp) {
+    inp.addEventListener("change", function () {
+      var span = inp.parentNode.querySelector("span");
+      if (inp.files.length) span.textContent = inp.files[0].name + " (" + (inp.files[0].size / 1048576).toFixed(1) + " МБ)";
+    });
+  });
+
   document.querySelectorAll("form.upload").forEach(function (form) {
     form.addEventListener("submit", function (ev) {
       ev.preventDefault();
       var input = form.querySelector('input[type="file"]');
       if (!input.files.length) return;
+      var kind = form.getAttribute("data-kind") || "video";
       var bar = form.querySelector("progress"), status = form.querySelector(".status"), btn = form.querySelector("button");
       var fd = new FormData();
-      fd.append("video", input.files[0]);
+      fd.append(input.name, input.files[0]);
       var xhr = new XMLHttpRequest();
       xhr.open("POST", form.getAttribute("action"));
       xhr.setRequestHeader("X-CSRF", csrf);
@@ -16,18 +70,20 @@
       xhr.upload.onprogress = function (e) {
         if (e.lengthComputable) { bar.value = Math.round(e.loaded / e.total * 100); status.textContent = bar.value + "%"; }
       };
+      function done() { btn.disabled = false; window.onbeforeunload = null; }
       xhr.onload = function () {
         var r = {}; try { r = JSON.parse(xhr.responseText); } catch (e) {}
-        if (xhr.status === 200 && r.ok) { status.textContent = r.text; location.href = "/admin?ok=video#videos"; return; }
+        if (xhr.status === 200 && r.ok) { window.onbeforeunload = null; location.href = "/admin?ok=" + kind + "#m" + (form.closest(".mat") || {id: "m"}).id.slice(1); return; }
         status.textContent = r.text || ("Ошибка " + xhr.status + (xhr.status === 413 ? ": файл слишком большой для сервера" : ""));
-        btn.disabled = false; window.onbeforeunload = null;
+        done();
       };
-      xhr.onerror = function () { status.textContent = "Связь прервалась. Попробуйте ещё раз."; btn.disabled = false; window.onbeforeunload = null; };
+      xhr.onerror = function () { status.textContent = "Связь прервалась. Попробуйте ещё раз."; done(); };
       btn.disabled = true; bar.hidden = false; status.textContent = "Загрузка…";
-      window.onbeforeunload = function () { return "Видео ещё загружается"; };
+      window.onbeforeunload = function () { return "Файл ещё загружается"; };
       xhr.send(fd);
     });
   });
+
   var texts = document.querySelector('form[action="/admin/texts"], form[action="/admin/raw"]');
   if (texts) {
     var dirty = false;
