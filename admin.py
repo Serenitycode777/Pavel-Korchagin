@@ -150,7 +150,8 @@ class Admin:
             raise web.HTTPFound("/admin/login")
         if request.method == "POST":
             origin = request.headers.get("Origin")
-            if origin and origin.split("://", 1)[-1] != request.host:
+            # «null» шлёт браузер при Referrer-Policy: no-referrer; защита — CSRF-токен и SameSite=Strict
+            if origin and origin != "null" and origin.split("://", 1)[-1] != request.host:
                 raise web.HTTPForbidden(text="bad origin")
             if not token or not hmac.compare_digest(token, self.csrf(tok)):
                 raise web.HTTPForbidden(text="Сессия устарела. Обновите страницу.")
@@ -189,7 +190,7 @@ class Admin:
 <script src="/static/admin.js"></script></body></html>"""
         return web.Response(text=doc, status=status, content_type="text/html", headers={
             "Cache-Control": "no-store", "X-Frame-Options": "DENY", "X-Content-Type-Options": "nosniff",
-            "Referrer-Policy": "no-referrer",
+            "Referrer-Policy": "same-origin",
             "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'unsafe-inline'; "
                                        "img-src 'self' data:; media-src 'self'; frame-ancestors 'none'"})
 
