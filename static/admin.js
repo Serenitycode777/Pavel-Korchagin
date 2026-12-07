@@ -33,7 +33,7 @@
   });
 
   // подсветка пункта меню слева по тому, что сейчас на экране
-  var items = { materials: document.querySelector('.side a.item[href$="#materials"]'), letters: document.querySelector('.side a.item[href$="#letters"]'), texts: document.querySelector('.side a.item[href$="#texts"]'), links: document.querySelector('.side a.item[href$="#links"]') };
+  var items = { materials: document.querySelector('.side a.item[href$="#materials"]'), letters: document.querySelector('.side a.item[href$="#letters"]'), texts: document.querySelector('.side a.item[href$="#texts"]'), codes: document.querySelector('.side a.item[href$="#codes"]'), links: document.querySelector('.side a.item[href$="#links"]') };
   function setActive(key) {
     if (!items[key]) return;
     document.querySelectorAll(".side a.item").forEach(function (a) { a.classList.remove("active"); });
@@ -43,7 +43,7 @@
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) { if (en.isIntersecting) setActive(en.target.id); });
     }, { rootMargin: "-40% 0px -55% 0px" });
-    ["materials", "letters", "texts", "links"].forEach(function (id) { var el = document.getElementById(id); if (el) io.observe(el); });
+    ["materials", "letters", "codes", "texts", "links"].forEach(function (id) { var el = document.getElementById(id); if (el) io.observe(el); });
   }
 
   // имя выбранного файла в кнопке выбора
@@ -123,6 +123,10 @@
     addBtn.addEventListener("click", function () { addForm.hidden = false; addBtn.hidden = true; addForm.querySelector("input[name=name]").focus(); });
     document.querySelector("[data-add-cancel]").addEventListener("click", function () { addForm.hidden = true; addBtn.hidden = false; });
   }
+
+  document.querySelectorAll('button[value="revoke"]').forEach(function (b) {
+    b.addEventListener("click", function (e) { if (!confirm("Заблокировать этот код? Человек больше не сможет войти.")) e.preventDefault(); });
+  });
 
   var texts = document.querySelector('form[action="/admin/texts"], form[action="/admin/raw"]');
   var lf = document.getElementById("letters-form");
