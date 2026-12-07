@@ -28,3 +28,25 @@
 
 ## Что защищено
 Страница практик открывается только с кодом. После 8 неверных попыток с одного адреса вход блокируется на 10 минут. Сессия в браузере живёт 90 дней, отозванный или истёкший код перестаёт работать сразу. По умолчанию код действует год (если при выдаче не указан другой срок `--days` или бессрочный `--days 0`). Видео на YouTube должны быть «по ссылке» (unlisted), тогда их не найдут поиском.
+
+## Админка (/admin)
+
+Правка текстов из `content.yaml` и загрузка видео практик прямо в браузере: `https://platform.pavelkorchagin.com/admin`.
+
+- Пароль: `venv/bin/python3 admin.py setpass` — печатает новый пароль и пишет его хэш в `.env`, потом `systemctl restart pasha-platform`.
+- Перед каждым сохранением текстов копия `content.yaml` кладётся в `data/content-backups/` (хранятся последние 40).
+- Загруженные видео сохраняются в `files/` как `video-<номер>-<дата>.mp4` и сразу подключаются к практике (`video_file`); старое загруженное видео удаляется.
+- Для видео больше 1 МБ nginx должен пропускать большие запросы. В блок `server` сайта platform добавить:
+
+```
+location /admin/video {
+    client_max_body_size 4g;
+    proxy_request_buffering off;
+    proxy_read_timeout 900s;
+    proxy_send_timeout 900s;
+    proxy_pass http://127.0.0.1:8090;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
+```

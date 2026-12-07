@@ -391,11 +391,13 @@ async def _static_cache(request, response):
 def make_app():
     if not SECRET:
         raise SystemExit("Нет PLATFORM_SECRET. Запусти: python3 codes.py new (создаст .env), либо заполни .env по .env.example.")
-    app = web.Application()
+    app = web.Application(client_max_size=2 * 1024 ** 2)  # формы админки; видео идёт потоком отдельно
     app.add_routes([web.get("/", index), web.post("/enter", enter), web.get("/practices", practices),
                     web.get("/files/{name}", files), web.get("/logout", logout), web.get("/health", health),
                     web.static("/static", HERE / "static")])
     app.on_response_prepare.append(_static_cache)
+    import admin  # админка: /admin (тексты и видео)
+    admin.setup(app, C, HERE, SECRET, client_ip)
     return app
 
 
