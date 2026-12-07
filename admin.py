@@ -36,11 +36,14 @@ LABELS = {
     "more_button": "Кнопка «подробнее»", "when_label": "Подпись «когда»", "gives_label": "Подпись «что даёт»",
     "close": "Закрыть", "save_pdf": "Кнопка PDF", "back_to_list": "Кнопка «к списку»",
     "intro_button": "Кнопка «начать»", "intro_next": "Кнопка «далее»", "intro_title": "Заголовок окна-подсказки",
-    "intro_sections": "Окно-подсказка: шаги", "footer": "Подвал", "practices": "Практики", "number": "Номер",
+    "intro_sections": "Окно-подсказка: шаги", "footer": "Подвал: текст помощи", "practices": "Практики", "number": "Номер",
     "subtitle": "Подзаголовок", "lead": "Вводная строка", "tag": "Метка (например, «Вечерняя практика»)",
     "when": "Когда выполнять", "gives": "Что даёт", "pdf": "Файл PDF", "how": "Как выполнять: разделы",
     "h": "Заголовок раздела", "p": "Текст", "steps": "Шаги (каждый с новой строки)",
-    "items": "Пункты (каждый с новой строки)",
+    "items": "Пункты (каждый с новой строки)", "footer_block": "Подвал",
+    "tagline": "Строка под названием", "contacts_title": "Заголовок «связаться»", "help_title": "Заголовок «помощь»",
+    "site_title": "Подпись ссылки на сайт", "site_label": "Текст ссылки на сайт", "site_url": "Адрес сайта",
+    "copyright": "Имя после ©",
 }
 HIDDEN_KEYS = {"video", "video_file"}  # управляются в разделе «Видео»
 
@@ -420,7 +423,8 @@ def texts_html(C):
         groups[g].append((path, val, kind))
     out = []
     for g in order:
-        out.append(f'<details class="group"{" open" if g in ("site", "home") else ""}><summary>{E(LABELS.get(g, g))}</summary>')
+        title = LABELS.get("footer_block") if g == "footer" else LABELS.get(g, g)
+        out.append(f'<details class="group"{" open" if g in ("site", "home") else ""}><summary>{E(title)}</summary>')
         last_ctx = None
         for path, val, kind in groups[g]:
             ctx = ctx_title(C, path)

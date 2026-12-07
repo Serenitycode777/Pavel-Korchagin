@@ -129,7 +129,7 @@ def page(title: str, body: str, body_class: str = "") -> str:
 <meta name="format-detection" content="telephone=no">
 <title>{E(title)}</title>
 <link rel="stylesheet" href="/static/fonts.css">
-<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/style.css?v=footer1">
 <link rel="stylesheet" href="/static/dark.css" id="dark-css" media="(prefers-color-scheme: dark)">
 <script src="/static/theme.js"></script>
 </head>
@@ -138,6 +138,43 @@ def page(title: str, body: str, body_class: str = "") -> str:
 {body}
 </body>
 </html>"""
+
+
+def footer_html() -> str:
+    """Тёмно-фиолетовый подвал: контакты, помощь, сайт. Тексты — раздел footer в content.yaml."""
+    S, F, H = C["site"], C.get("footer") or {}, C["home"]
+    tg = str(S.get("telegram") or "").strip().lstrip("@")
+    ig = str(S.get("instagram") or "").strip().lstrip("@")
+    contacts = ""
+    if tg:
+        contacts += f'<li><span>Telegram</span><a href="https://t.me/{E(tg)}" target="_blank" rel="noopener">@{E(tg)}</a></li>'
+    if ig:
+        contacts += f'<li><span>Instagram</span><a href="https://instagram.com/{E(ig)}" target="_blank" rel="noopener">@{E(ig)}</a></li>'
+    site = ""
+    if F.get("site_url"):
+        label = F.get("site_label") or F["site_url"].split("://")[-1].rstrip("/")
+        site = f'<li><span>{E(F.get("site_title", "Сайт"))}</span><a href="{E(F["site_url"])}" target="_blank" rel="noopener">{E(label)}</a></li>'
+    note = f'<p class="sf-note">{E(F["note"])}</p>' if F.get("note") else ""
+    year = time.strftime("%Y")
+    return f"""<footer class="site-footer">
+  <div class="wrap sf-grid">
+    <div class="sf-brand">
+      <p class="brand">{E(S["title"])}</p>
+      <p>{E(F.get("tagline") or ("Программа " + S["author"]))}</p>
+      <p class="sf-role">{E(S.get("author_role", ""))}</p>
+    </div>
+    <div>
+      <h4>{E(F.get("contacts_title", "Связаться"))}</h4>
+      <ul>{contacts}{site}</ul>
+    </div>
+    <div>
+      <h4>{E(F.get("help_title", "Помощь"))}</h4>
+      <p>{E(H.get("footer", ""))}</p>
+      {note}
+    </div>
+  </div>
+  <div class="wrap sf-bottom">© {year} {E(F.get("copyright") or S["author"])}</div>
+</footer>"""
 
 
 def login_page(error: str = "") -> str:
@@ -160,7 +197,8 @@ def login_page(error: str = "") -> str:
     </form>
     <p class="hint"><a href="https://t.me/{E(S["telegram"])}" target="_blank" rel="noopener">{E(L["no_code"])}</a></p>
   </div>
-</main>"""
+</main>
+{footer_html()}"""
     return page(f'{S["title"]}: вход', body)
 
 
@@ -267,11 +305,6 @@ def home_page(tariff: str = "") -> str:
         extra_html = f'<div class="top-links">{links}</div>'
         if note:
             extra_html += f'<p class="top-note">{E(note)}</p>'
-    ig = str(S.get("instagram") or "").strip().lstrip("@")
-    if ig:  # в подвале — Instagram, остальные ссылки ведут в Telegram
-        footer_link = f'<a href="https://instagram.com/{E(ig)}" target="_blank" rel="noopener">@{E(ig)}</a>'
-    else:
-        footer_link = f'<a href="https://t.me/{E(S["telegram"])}" rel="noopener">@{E(S["telegram"])}</a>'
     body = f"""<header class="top">
   <div class="wrap">
     <div class="top-card cosmic">
@@ -294,7 +327,7 @@ def home_page(tariff: str = "") -> str:
     <div><b>{E(S["author"])}</b><span>{E(S["author_role"])}</span></div>
   </div>
 </main>
-<footer class="wrap">{E(H["footer"])} {footer_link}</footer>
+{footer_html()}
 <dialog id="intro" class="modal" aria-labelledby="intro-t">
   <div class="modal-head">
     <h3 id="intro-t">{E(H["intro_title"])}</h3>

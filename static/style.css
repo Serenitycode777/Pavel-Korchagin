@@ -506,3 +506,22 @@ body { font-family: "Mulish", -apple-system, "Segoe UI", Roboto, Arial, sans-ser
 main.wrap > .practice:first-of-type { margin-top: 28px; }
 html { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+/* ---------- подвал (тёмно-фиолетовый) ---------- */
+footer.site-footer { margin-top: 48px; padding: 40px 0 24px; background: #2a1b4e; color: #d9d0f0; text-align: left; font-size: 14px; }
+.site-footer .sf-grid { display: grid; grid-template-columns: 1.2fr 1fr 1.2fr; gap: 28px; }
+.site-footer .brand { margin: 0 0 6px; font-size: 22px; color: #fff; letter-spacing: 0.02em; }
+.site-footer p { margin: 0 0 8px; line-height: 1.55; }
+.site-footer .sf-role { color: #a99bd0; font-size: 13px; }
+.site-footer h4 { margin: 0 0 12px; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: #f6c978; }
+.site-footer ul { list-style: none; margin: 0; padding: 0; }
+.site-footer li { margin: 0 0 10px; }
+.site-footer li span { display: block; font-size: 12px; color: #a99bd0; }
+.site-footer a { color: #fff; text-decoration: none; border-bottom: 1px solid rgba(255, 255, 255, 0.3); }
+.site-footer a:hover { border-bottom-color: #f6c978; color: #f6c978; }
+.site-footer .sf-note { color: #a99bd0; font-size: 13px; }
+.site-footer .sf-bottom { margin-top: 28px; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, 0.12); color: #8f82b8; font-size: 12px; }
+@media (max-width: 640px) {
+  .site-footer .sf-grid { grid-template-columns: 1fr; gap: 22px; }
+  footer.site-footer { padding-top: 32px; }
+}
