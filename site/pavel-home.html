@@ -123,6 +123,16 @@
 .pk .rev figcaption{color:var(--muted);font-weight:700}
 .pk .rev:nth-child(even){background:linear-gradient(160deg,#3a2570,#1c1238);color:#efe9fb;border-color:transparent}
 .pk .rev:nth-child(even)::before{color:var(--gold)}.pk .rev:nth-child(even) figcaption{color:#cfc3f0}
+.pk .rev-slider{position:relative;padding:0 8px}
+.pk .rev-track{display:flex;gap:20px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;padding:10px 4px 24px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.pk .rev-track::-webkit-scrollbar{display:none}
+.pk .rev-track .rev{flex:0 0 calc((100% - 40px)/3);min-width:0;scroll-snap-align:start}
+.pk .rev-arrow{position:absolute;top:calc(50% - 10px);transform:translateY(-50%);z-index:2;width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--purple);font-size:22px;line-height:1;display:grid;place-items:center;cursor:pointer;box-shadow:0 10px 26px rgba(50,45,110,.18);transition:opacity .2s,transform .15s}
+.pk .rev-arrow:hover{background:var(--purple);color:#fff}
+.pk .rev-arrow.prev{left:-14px}.pk .rev-arrow.next{right:-14px}
+.pk .rev-arrow[disabled]{opacity:.3;cursor:default}
+@media (max-width:900px){.pk .rev-track .rev{flex-basis:calc((100% - 20px)/2)}}
+@media (max-width:640px){.pk .rev-track .rev{flex-basis:86%}.pk .rev-arrow{width:40px;height:40px;font-size:19px}.pk .rev-arrow.prev{left:-6px}.pk .rev-arrow.next{right:-6px}}
 /* контакты */
 .pk .contact{border-radius:36px;padding:52px;text-align:center;box-shadow:0 26px 60px rgba(30,18,70,.30)}
 .pk .contact h2{color:#fff}
@@ -460,11 +470,15 @@
   <div class="wrap">
     <h2>Отзывы</h2>
     <p class="sub">Что говорят клиенты и участники программ.</p>
-    <div class="grid g2">
+    <div class="rev-slider">
+      <button class="rev-arrow prev" type="button" aria-label="Предыдущий отзыв">‹</button>
+      <div class="rev-track" tabindex="0" aria-label="Отзывы, листайте в сторону">
       <figure class="rev"><blockquote>Во время сеанса я почувствовала, как постепенно уходит напряжение, а боль начинает отступать. Я наконец смогла расслабиться и ощутить спокойствие. Я осталась очень довольна результатом сеанса и высоко ценю профессионализм Павла, а также его умение создать комфортную атмосферу.</blockquote><figcaption>Александра</figcaption></figure>
       <figure class="rev"><blockquote>Павел невероятно точно диагностирует причину проблемы — будь то в теле, в эмоциях или на более глубоком энергетическом уровне. Причём делает это быстро, без лишних слов. Я редко встречала людей с такой чистотой восприятия и точностью видения.</blockquote><figcaption>Л.</figcaption></figure>
       <figure class="rev"><blockquote>С Павлом знакома уже долгое время. Регулярно хожу к нему на массаж. Ушло чувство тревожности, бессонница. Окружающие стали замечать, что я стала светиться изнутри. Всё благодаря Павлу. Однозначно рекомендую его как настоящего специалиста своего дела.</blockquote><figcaption>Ольга</figcaption></figure>
       <figure class="rev"><blockquote>В тему финансов отклик: в этом месяце мой доход вырос на 70% по сравнению с предыдущим. В целом чувствую, что улучшения идут в жизни. Спасибо большое!</blockquote><figcaption>Участник программы «Целостность»</figcaption></figure>
+    </div>
+      <button class="rev-arrow next" type="button" aria-label="Следующий отзыв">›</button>
     </div>
   </div>
 </section>
@@ -526,5 +540,17 @@ document.querySelectorAll('.pk .flip').forEach(function(c){
 });
 </script>
 </div>
+<script>
+document.querySelectorAll('.pk .rev-slider').forEach(function(sl){
+  var tr=sl.querySelector('.rev-track'), pv=sl.querySelector('.prev'), nx=sl.querySelector('.next');
+  function step(){ var c=tr.querySelector('.rev'); return c ? c.getBoundingClientRect().width+20 : tr.clientWidth; }
+  function upd(){ pv.disabled = tr.scrollLeft < 5; nx.disabled = tr.scrollLeft + tr.clientWidth >= tr.scrollWidth - 5; }
+  pv.addEventListener('click', function(){ tr.scrollBy({left:-step(), behavior:'smooth'}); });
+  nx.addEventListener('click', function(){ tr.scrollBy({left:step(), behavior:'smooth'}); });
+  tr.addEventListener('scroll', function(){ window.requestAnimationFrame(upd); }, {passive:true});
+  tr.addEventListener('keydown', function(e){ if(e.key==='ArrowRight'){ e.preventDefault(); nx.click(); } if(e.key==='ArrowLeft'){ e.preventDefault(); pv.click(); } });
+  window.addEventListener('resize', upd); upd();
+});
+</script>
 </body>
 </html>
