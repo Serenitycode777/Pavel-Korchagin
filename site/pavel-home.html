@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Павел Корчагин — видящий целитель, энергопрактик, остеопат</title>
+<meta name="claude:search" content="Главная страница сайта целителя Павла Корчагина в фиолетово-золотом космическом стиле. Разделы: о Павле, услуги, с чем работает, программа «Целостность», дистанционная работа, семинар «Молодость: Код Перезагрузки», группа «Волшебный мир», отзывы и запись на диагностику. Похоже на сайт-визитку специалиста.">
+<meta name="description" content="Павел Корчагин помогает восстановить физическое и эмоциональное здоровье через массаж, энергетические практики и другие исцеляющие техники. Дистанционные сеансы, программа «Целостность», семинары, бесплатная диагностика.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mulish:wght@400;600;700;800&family=Tenor+Sans&display=swap" rel="stylesheet">
+<style>
+.pk{--ink:#26213f;--muted:#5a5577;--head:#221a4a;--purple:#5b3d9b;--deep:#3f2a73;--gold:#f6c978;--card:#fff;--line:rgba(70,60,130,.12);--shadow:0 16px 44px rgba(50,45,110,.10);--r:28px;
+  margin:0;color:var(--ink);font:17px/1.65 "Mulish",-apple-system,"Segoe UI",Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased;
+  background:radial-gradient(900px 500px at 10% 0%,#ece6fb 0%,transparent 60%),radial-gradient(800px 600px at 100% 30%,#f3eefc 0%,transparent 60%),#faf8ff}
+.pk *{box-sizing:border-box}
+.pk a{color:inherit}
+.pk h1,.pk h2,.pk h3{font-family:"Tenor Sans","Mulish",sans-serif;font-weight:400;color:var(--head);letter-spacing:.01em;margin:0}
+.pk h2{font-size:clamp(28px,3.6vw,40px);text-align:center;margin-bottom:12px}
+.pk .sub{text-align:center;color:var(--muted);max-width:680px;margin:0 auto 34px}
+.pk .wrap{max-width:1100px;margin:0 auto;padding:0 20px}
+.pk section{padding:64px 0}
+.pk .btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:12px 26px;border-radius:999px;font-weight:700;text-decoration:none;transition:transform .15s,box-shadow .15s}
+.pk .btn:hover{transform:translateY(-1px)}
+.pk .btn.gold{background:linear-gradient(180deg,#f8d48e,#e9b45c);color:#2a1b4e;box-shadow:0 10px 26px rgba(233,180,92,.35)}
+.pk .btn.purple{background:linear-gradient(135deg,#6a49b0,#3f2a73);color:#fff;box-shadow:0 10px 26px rgba(91,61,155,.30)}
+.pk .btn.ghost{border:1.5px solid rgba(255,255,255,.55);color:#fff}
+.pk .btn.ghost-dark{border:1.5px solid var(--purple);color:var(--purple)}
+/* космический фон */
+.pk .cosmic{position:relative;overflow:hidden;isolation:isolate;color:#fff;
+  background:radial-gradient(60% 40% at 85% 80%,rgba(255,186,104,.28),transparent 70%),radial-gradient(60% 40% at 10% 15%,rgba(88,116,255,.25),transparent 70%),radial-gradient(80% 50% at 50% 0%,rgba(140,90,230,.35),transparent 70%),linear-gradient(180deg,#2b1b5e 0%,#14102f 65%,#0a0818 100%)}
+.pk .cosmic::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background-repeat:no-repeat;
+  background-image:radial-gradient(1.4px 1.4px at 62% 82%,#fff,transparent),radial-gradient(1px 1px at 20% 27%,#fff,transparent),radial-gradient(1.2px 1.2px at 67% 43%,#fff,transparent),radial-gradient(1.6px 1.6px at 24% 90%,#fff,transparent),radial-gradient(1px 1px at 85% 12%,#fff,transparent),radial-gradient(1px 1px at 40% 66%,rgba(255,255,255,.7),transparent),radial-gradient(1.3px 1.3px at 78% 30%,#fff,transparent),radial-gradient(1px 1px at 12% 58%,#fff,transparent),radial-gradient(1px 1px at 50% 15%,#fff,transparent),radial-gradient(1.2px 1.2px at 92% 60%,#fff,transparent)}
+.pk .flow::after{content:"";position:absolute;z-index:-1;width:60%;height:80%;left:-10%;top:-20%;border-radius:50%;filter:blur(60px);background:radial-gradient(circle,rgba(124,92,214,.5),transparent 65%);animation:pkFlow 18s ease-in-out infinite alternate;pointer-events:none}
+@keyframes pkFlow{0%{transform:translate(0,0) scale(1)}50%{transform:translate(40%,25%) scale(1.15)}100%{transform:translate(80%,5%) scale(.95)}}
+@media (prefers-reduced-motion:reduce){.pk .flow::after{animation:none}}
+/* шапка */
+.pk .top{padding:22px 0 0}
+.pk .hero{border-radius:36px;padding:56px 56px 50px;align-items:stretch;display:grid;grid-template-columns:1.1fr .9fr;gap:30px;align-items:center;box-shadow:0 30px 70px rgba(30,18,70,.35)}
+.pk .hero .kicker{color:var(--gold);font-size:14px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;margin:0 0 6px}
+.pk .hero h1{color:#fff;font-size:clamp(40px,5.4vw,64px);line-height:1.05;margin-bottom:18px}
+.pk .hero .role{color:#fff0c4;font-size:16px;margin:0 0 20px;letter-spacing:.02em}
+.pk .hero .about{color:#efe9fb;font-size:18px;margin:0 0 28px;max-width:560px}
+.pk .hero .btns{display:flex;flex-wrap:wrap;gap:12px}
+.pk .portrait{position:relative;align-self:end;margin-bottom:-50px;display:flex;justify-content:center}
+.pk .portrait::before{content:"";position:absolute;z-index:0;left:50%;top:44%;width:115%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;
+  background:radial-gradient(circle,rgba(255,226,170,.75) 0%,rgba(246,201,120,.45) 22%,rgba(160,120,240,.35) 45%,transparent 70%);filter:blur(18px);pointer-events:none}
+.pk .portrait img{position:relative;z-index:1;display:block;width:100%;max-width:480px;height:auto;border-radius:0;box-shadow:none;filter:drop-shadow(0 0 14px rgba(255,214,150,.35))}
+@media (prefers-reduced-motion:no-preference){.pk .portrait::before{animation:pkGlow 7s ease-in-out infinite alternate}}
+@keyframes pkGlow{from{opacity:.85;transform:translate(-50%,-50%) scale(.96)}to{opacity:1;transform:translate(-50%,-50%) scale(1.04)}}
+
+.pk .hero .note{margin:16px 0 0;color:#cfc4ee;font-size:14px}
+.pk nav.menu{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 22px;margin:22px 0 0;font-size:15px}
+.pk nav.menu a{color:var(--purple);text-decoration:none;font-weight:600}
+.pk nav.menu a:hover{text-decoration:underline}
+/* карточки */
+.pk .grid{display:grid;gap:20px}
+.pk .g3{grid-template-columns:repeat(3,1fr)}.pk .g2{grid-template-columns:repeat(2,1fr)}
+.pk .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:28px;box-shadow:var(--shadow)}
+.pk .card h3{font-size:22px;margin-bottom:10px}
+.pk .card p{margin:0 0 14px;color:var(--muted)}
+.pk .card .more{font-weight:700;color:var(--purple);text-decoration:none}
+.pk .card .more:hover{text-decoration:underline}
+.pk .ico{display:inline-grid;place-items:center;width:52px;height:52px;border-radius:50%;background:#f0ebfa;color:var(--purple);font-size:24px;margin-bottom:14px}
+/* запросы */
+.pk .chips{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;max-width:900px;margin:0 auto}
+.pk .chip{padding:12px 20px;border-radius:999px;background:#fff;border:1px solid var(--line);box-shadow:0 6px 18px rgba(50,45,110,.06);font-weight:600;color:var(--head)}
+/* перевёртывающиеся карточки запросов */
+.pk .flips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px}
+.pk .flip{perspective:1000px;aspect-ratio:3/4;cursor:pointer;outline:none}
+.pk .flip-in{position:relative;width:100%;height:100%;transition:transform .7s cubic-bezier(.2,.7,.2,1);transform-style:preserve-3d}
+.pk .flip:hover .flip-in,.pk .flip:focus-visible .flip-in,.pk .flip.on .flip-in{transform:rotateY(180deg)}
+.pk .face{position:absolute;inset:0;border-radius:22px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 14px 34px rgba(40,25,90,.18)}
+.pk .front{display:flex;align-items:flex-end;padding:18px;color:#fff;
+  background:radial-gradient(70% 50% at 50% 34%,rgba(255,214,150,.35),transparent 70%),radial-gradient(1px 1px at 20% 20%,#fff,transparent),radial-gradient(1px 1px at 80% 30%,#fff,transparent),radial-gradient(1.4px 1.4px at 70% 12%,#fff,transparent),linear-gradient(170deg,var(--c1),var(--c2))}
+.pk .front::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 45%,rgba(8,5,25,.72));pointer-events:none}
+.pk .art{position:absolute;left:50%;top:36%;width:62%;transform:translate(-50%,-50%);fill:none;stroke:#f6c978;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 10px rgba(246,201,120,.55))}
+.pk .front h3{position:relative;z-index:1;color:#fff;font-size:18px;line-height:1.25;margin:0}
+.pk .back{transform:rotateY(180deg);display:flex;flex-direction:column;justify-content:center;gap:14px;padding:20px;background:linear-gradient(160deg,#ffffff,#f3eefc);border:1px solid var(--line)}
+.pk .back p{margin:0;color:var(--ink);font-size:15.5px;line-height:1.5}
+.pk .back a{color:var(--purple);font-weight:800;text-decoration:none;font-size:14.5px}
+.pk .flip-hint{text-align:center;color:var(--muted);font-size:14px;margin:18px 0 0}
+@media (prefers-reduced-motion:reduce){.pk .flip-in{transition:none}}
+@media (max-width:1000px){.pk .flips{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:640px){.pk .flips{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.pk .front h3{font-size:15px}.pk .front,.pk .back{padding:14px}.pk .back p{font-size:14px}}
+/* большие фиолетовые блоки */
+.pk .feature{border-radius:36px;padding:52px 52px;display:grid;grid-template-columns:1.2fr .8fr;gap:36px;align-items:center;box-shadow:0 26px 60px rgba(30,18,70,.30)}
+.pk .feature h2{color:#fff;text-align:left}
+.pk .feature p{color:#efe9fb;margin:0 0 16px}
+.pk .feature ul{margin:0 0 24px;padding:0;list-style:none}
+.pk .feature li{position:relative;padding-left:28px;margin:0 0 10px;color:#efe9fb}
+.pk .feature li::before{content:"✦";position:absolute;left:0;color:var(--gold)}
+.pk .feature .side{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:24px;padding:26px}
+.pk .feature .side b{display:block;font-family:"Tenor Sans",sans-serif;font-weight:400;font-size:44px;line-height:1;color:var(--gold)}
+.pk .feature .side span{display:block;color:#d9cff3;margin:6px 0 18px}
+.pk .feature .tag{display:inline-block;margin-bottom:14px;padding:6px 14px;border-radius:999px;background:rgba(246,201,120,.16);color:var(--gold);font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.pk .light{background:#fff;border:1px solid var(--line);color:var(--ink)}
+.pk .light h2{color:var(--head)}.pk .light p,.pk .light li{color:var(--muted)}
+.pk .light .side{background:#f6f2fd;border-color:var(--line)}.pk .light .side span{color:var(--muted)}.pk .light .side b{color:var(--purple)}
+.pk .light .tag{background:#f0ebfa;color:var(--purple)}
+.pk .gnote{padding:14px 16px;border-radius:16px;background:#f6f2fd;border-left:3px solid var(--gold)}
+.pk .light .gnote{color:var(--ink)}
+.pk .gbtns{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
+.pk .side-h{font-size:22px;margin:0 0 16px}
+.pk .feature .side .seat{display:flex;gap:16px;align-items:flex-start;padding:14px 0;border-top:1px solid var(--line)}
+.pk .feature .side .seat b{flex:none;width:46px;font-size:40px}
+.pk .feature .side .seat strong{display:block;color:var(--head);font-weight:700}
+.pk .feature .side .seat span{margin:4px 0 0;font-size:15px}
+.pk .taken{display:inline-block;margin-top:6px;padding:3px 12px;border-radius:999px;background:#eee8f7;color:#7a6f96;font-style:normal;font-size:13px;font-weight:700}
+.pk .seat-note{margin:14px 0 0;padding-top:14px;border-top:1px solid var(--line);font-size:15px}
+.pk .seat-note a{color:var(--purple);font-weight:700}
+.pk .gbtns{align-items:center}
+.pk .join{display:inline-flex;align-items:center;gap:10px;white-space:nowrap}
+.pk .h-badge{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;font-size:clamp(28px,2.8vw,34px)}.pk .badges{display:inline-flex;gap:8px}
+#gruppa .feature{grid-template-columns:1.55fr .75fr}.pk .nw{white-space:nowrap}
+.pk .h-badge .badge-new{font-family:"Mulish",sans-serif;letter-spacing:.08em}
+.pk .tagrow{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:14px}.pk .tagrow .tag{margin:0}
+.pk .badge-new{display:inline-flex;align-items:center;padding:6px 14px;border-radius:999px;background:#fbe3ea;color:#c2185b;border:1px solid #f4b8c9;font-size:13px;font-weight:800;letter-spacing:.08em;box-shadow:0 6px 16px rgba(194,24,91,.15)}
+/* отзывы */
+.pk .rev{position:relative;margin:0;padding:64px 26px 24px;border-radius:var(--r);background:#f7f5f2;border:1px solid rgba(90,80,110,.14);box-shadow:var(--shadow)}
+.pk .rev::before{content:"\201C";position:absolute;top:14px;left:24px;font:64px/0.8 Georgia,serif;height:34px;overflow:hidden;color:#8e82b8}
+.pk .rev blockquote{margin:0 0 14px;font-size:16.5px;line-height:1.55}
+.pk .rev figcaption{color:var(--muted);font-weight:700}
+.pk .rev:nth-child(even){background:linear-gradient(160deg,#3a2570,#1c1238);color:#efe9fb;border-color:transparent}
+.pk .rev:nth-child(even)::before{color:var(--gold)}.pk .rev:nth-child(even) figcaption{color:#cfc3f0}
+/* контакты */
+.pk .contact{border-radius:36px;padding:52px;text-align:center;box-shadow:0 26px 60px rgba(30,18,70,.30)}
+.pk .contact h2{color:#fff}
+.pk .contact p{color:#e7defb;max-width:640px;margin:0 auto 26px}
+.pk .contact .btns{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-bottom:26px}
+.pk .contact .links{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 26px;color:#d9cff3}
+.pk .contact .links a{color:#fff;text-decoration:none;border-bottom:1px solid rgba(255,255,255,.35)}
+.pk .orn{display:flex;align-items:center;justify-content:center;gap:14px;max-width:420px;margin:0 auto;color:var(--gold)}
+.pk .orn::before,.pk .orn::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(91,61,155,.35))}
+.pk .orn::after{background:linear-gradient(270deg,transparent,rgba(91,61,155,.35))}
+/* подвал */
+.pk footer{margin-top:40px;padding:44px 0 26px;background:#2a1b4e;color:#d9d0f0;font-size:15px;line-height:1.55}
+.pk footer .fg{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:32px}
+.pk footer .fb{margin:0 0 6px;font-family:"Tenor Sans",sans-serif;font-size:26px;color:#fff}
+.pk footer p{margin:0 0 8px}
+.pk footer .muted{color:#a99bd0;font-size:14px}
+.pk footer h4{margin:0 0 14px;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--gold)}
+.pk footer ul{list-style:none;margin:0;padding:0}.pk footer li{margin:0 0 12px}
+.pk footer li span{display:block;font-size:12px;color:#a99bd0}
+.pk footer a{color:#fff;text-decoration:none;border-bottom:1px solid rgba(255,255,255,.3)}
+.pk footer a:hover{color:var(--gold);border-bottom-color:var(--gold)}
+.pk footer .fbot{margin-top:30px;padding-top:16px;border-top:1px solid rgba(255,255,255,.12);color:#8f82b8;font-size:13px}
+@media (max-width:900px){
+  #gruppa .feature,.pk .hero,.pk .feature{grid-template-columns:1fr;padding:34px 22px;border-radius:28px}
+  .pk .portrait{order:-1;margin:0 auto;max-width:320px;align-self:center}
+  .pk .portrait img{-webkit-mask-image:linear-gradient(to bottom,#000 72%,transparent 100%);mask-image:linear-gradient(to bottom,#000 72%,transparent 100%)}
+  .pk .g3{grid-template-columns:1fr 1fr}
+  .pk .contact{padding:36px 20px;border-radius:28px}
+}
+@media (max-width:640px){
+  .pk .h-badge .nw{white-space:normal}
+  .pk{font-size:16px}
+  .pk section{padding:44px 0}
+  .pk .g3,.pk .g2{grid-template-columns:1fr}
+  .pk .hero{text-align:center}.pk .hero .btns{justify-content:center}
+  .pk .hero .about{font-size:16.5px}
+  .pk footer .fg{grid-template-columns:1fr;gap:24px}
+}
+</style>
+</head>
+<body class="pk" style="margin:0">
+
+<!-- 01 · ШАПКА: о Павле -->
+<header class="top" id="top">
+  <div class="wrap">
+    <div class="hero cosmic flow">
+      <div>
+        <p class="kicker">Павел Корчагин</p>
+        <p class="role">Видящий целитель · Энергопрактик · Остеопат</p>
+        <h1>Здоровье, энергия и&nbsp;гармония</h1>
+        <p class="about">Я помогаю людям восстановить физическое и эмоциональное здоровье через массаж, энергетические практики и другие исцеляющие техники, создавая баланс и гармонию во всех сферах жизни.</p>
+        <div class="btns">
+          <a class="btn gold" href="https://pavelkorchagin.com/freesession">Бесплатная диагностика</a>
+          <a class="btn ghost" href="https://pavelkorchagin.com/register">Записаться на сессию</a>
+        </div>
+        <p class="note">Первая диагностика — 30 минут, бесплатно и дистанционно.</p>
+      </div>
+      <div class="portrait"><img src="data:image/webp;base64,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" alt="Павел Корчагин" width="640" height="640"></div>
+    </div>
+    <nav class="menu" aria-label="Разделы страницы">
+      <a href="#uslugi">Услуги</a><a href="#zaprosy">С чем работаю</a><a href="#celostnost">Программа «Целостность»</a>
+      <a href="#distant">Дистанционная работа</a><a href="#seminar">Семинар</a><a href="#gruppa">Волшебный мир</a><a href="#otzyvy">Отзывы</a><a href="#kontakty">Контакты</a>
+    </nav>
+  </div>
+</header>
+
+<!-- 02 · УСЛУГИ -->
+<section id="uslugi">
+  <div class="wrap">
+    <h2>Услуги</h2>
+    <p class="sub">Разные форматы работы — выберите тот, что подходит именно вам.</p>
+    <div class="grid g3">
+      <article class="card"><h3>Дистанционная работа</h3>
+        <p>Сеансы проходят на расстоянии — вы можете находиться в любой точке мира.</p><a class="more" href="#distant">Подробнее →</a></article>
+      <article class="card"><h3>Массаж и остеопатия</h3>
+        <p>Очные сессии в Москве, у метро «Чистые пруды»: массаж, остеопатия, даосские веники, беседа с глубинной работой.</p><a class="more" href="https://pavelkorchagin.com/register">Записаться →</a></article>
+      <article class="card"><h3>Онлайн-программы</h3>
+        <p>Авторская программа «Целостность» — пять практик в записи, которые возвращают внимание и силы.</p><a class="more" href="#celostnost">О программе →</a></article>
+      <article class="card"><h3>Семинары</h3>
+        <p>Практические интенсивы с живым общением, например «Молодость: Код Перезагрузки».</p><a class="more" href="#seminar">О семинаре →</a></article>
+      <article class="card"><h3>Обучение целителей</h3>
+        <p>Для тех, кто хочет освоить работу с телом и энергией и помогать другим людям.</p><a class="more" href="https://t.me/pavelkorchagin_master1" target="_blank" rel="noopener">Узнать подробности →</a></article>
+      <article class="card"><h3>Бесплатная диагностика</h3>
+        <p>30 минут, дистанционно. Первичная оценка состояния и понимание, куда двигаться дальше.</p><a class="more" href="https://pavelkorchagin.com/freesession">Записаться →</a></article>
+    </div>
+  </div>
+</section>
+
+<div class="orn" aria-hidden="true">✦</div>
+
+<!-- 03 · КАКИЕ ПРОБЛЕМЫ РЕШАЮ -->
+<section id="zaprosy">
+  <div class="wrap">
+    <h2>С чем ко мне приходят</h2>
+    <p class="sub">Каждый человек приходит со своим запросом. У кого-то болит тело, у кого-то — сердце или душа. У кого-то повторяются ситуации, которые словно не дают двигаться вперёд.</p>
+    <div class="flips">
+      <div class="flip" tabindex="0" role="button" aria-label="Восстановить физическое здоровье">
+        <div class="flip-in">
+          <div class="face front" style="--c1:#5b3d9b;--c2:#24164e">
+            <svg class="art" viewBox="0 0 120 120" aria-hidden="true"><path d="M60 20c-14 14-22 30-22 44a22 22 0 0 0 44 0c0-14-8-30-22-44z"/><path d="M60 44v40M60 60l-10-8M60 70l10-8"/></svg>
+            <h3>Восстановить физическое здоровье</h3>
+          </div>
+          <div class="face back">
+            <p>Когда тело просит внимания и хочется вернуть ему силу и лёгкость.</p>
+            <a href="https://pavelkorchagin.com/freesession">Бесплатная диагностика →</a>
+          </div>
+        </div>
+      </div>
+      <div class="flip" tabindex="0" role="button" aria-label="Боли в спине и мышечное напряжение">
+        <div class="flip-in">
+          <div class="face front" style="--c1:#3f4fa8;--c2:#1a1840">
+            <svg class="art" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="24" r="8"/><path d="M60 34c-4 10 4 18 0 28s4 18 0 28"/><path d="M48 46h24M46 62h28M48 78h24"/></svg>
+            <h3>Боли в спине и мышечное напряжение</h3>
+          </div>
+          <div class="face back">
+            <p>Скованность, зажимы, боль, которая возвращается снова и снова.</p>
+            <a href="https://pavelkorchagin.com/freesession">Бесплатная диагностика →</a>
+          </div>
+        </div>
+      </div>
+      <div class="flip" tabindex="0" role="button" aria-label="Восстановление после травмы или операции">
+        <div class="flip-in">
+          <div class="face front" style="--c1:#6a4bb3;--c2:#2a1b4e">
+            <svg class="art" viewBox="0 0 120 120" aria-hidden="true"><rect x="34" y="50" width="52" height="20" rx="10" transform="rotate(-35 60 60)"/><rect x="34" y="50" width="52" height="20" rx="10" transform="rotate(35 60 60)"/><circle cx="60" cy="60" r="4"/></svg>
+            <h3>Восстановление после травмы или операции</h3>
+          </div>
+          <div class="face back">
+            <p>Мягко вернуть телу подвижность и ресурс после нагрузки на организм.</p>
+            <a href="https://pavelkorchagin.com/freesession">Бесплатная диагностика →</a>
+          </div>
+        </div>
+      </div>
+      <div class="flip" tabindex="0" role="button" aria-label="Бессонница и переутомление">
+        <div class="flip-in">
+          <div class="face front" style="--c1:#2e2a7a;--c2:#0f0c2b">
+            <svg class="art" viewBox="0 0 120 120" aria-hidden="true"><path d="M74 28a30 30 0 1 0 18 46 24 24 0 1 1-18-46z"/><path d="M34 30l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path d="M90 86l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5z"/></svg>
+            <h3>Бессонница и переутомление</h3>
+          </div>
+          <div class="face back">
+            <p>Сон не восстанавливает, а усталость копится день за днём.</p>
+            <a href="https://pavelkorchagin.com/freesession">Бесплатная диагностика →</a>
+          </div>
+        </div>
+      </div>
+      <div class="flip" tabindex="0" role="button" aria-label="Стресс и эмоциональное выгорание">
+        <div class="flip-in">
+          <div class="face front" style="--c1:#7a3f8f;--c2:#2a1240">
+            <svg class="art" viewBox="0 0 120 120" aria-hidden="true"><path d="M60 22c10 16 22 24 22 42a22 22 0 0 1-44 0c0-10 6-16 10-22 2 8 6 12 10 12-2-12 0-22 2-32z"/><path d="M60 74c-6 0-8-6-6-12 4 4 10 4 10-2 4 6 4 14-4 14z"/></svg>
+            <h3>Стресс и эмоциональное выгорание</h3>
+          </div>
+          <div class="face back">
+            <p>Нет сил радоваться, всё раздражает, внутри — пустота.</p>
+            <a href="https://pavelkorchagin.com/freesession">Бесплатная диагностика →</a>
+          </div>
+        </div>
+      </div>
+      <div class="flip" tabindex="0" role="button" aria-label="Слабость и головокружение">
+        <div class="flip-in">
+          <div class="face front" style="--c1:#4a3a9a;--c2:#161033">
+            <svg class="art" viewBox="0 0 120 120" aria-hidden="true"><path d="M60 60m-4 0a4 4 0 1 1 8 0 10 10 0 1 1-20 0 16 16 0 1 1 32 0 22 22 0 1 1-44 0 28 28 0 1 1 56 0"/></svg>
+            <h3>Слабость и головокружение</h3>
+          </div>
+          <div class="face back">
+            <p>Состояние, когда земля будто уходит из-под ног и не хватает энергии.</p>
+            <a href="https://pavelkorchagin.com/freesession">Бесплатная диагностика →</a>
+          </div>
+        </div>
+      </div>
+      <div class="flip" tabindex="0" role="button" aria-label="Эмоциональное и психологическое восстановление">
+        <div class="flip-in">
+          <div class="face front" style="--c1:#8a3d6e;--c2:#2b1030">
+            <svg class="art" viewBox="0 0 120 120" aria-hidden="true"><path d="M60 88S28 68 28 46a16 16 0 0 1 32-6 16 16 0 0 1 32 6c0 22-32 42-32 42z"/><path d="M44 50a8 8 0 0 1 8-8"/></svg>
+            <h3>Эмоциональное и психологическое восстановление</h3>
+          </div>
+          <div class="face back">
+            <p>Вернуть внутреннюю опору, спокойствие и ощущение себя.</p>
+            <a href="https://pavelkorchagin.com/freesession">Бесплатная диагностика →</a>
+          </div>
+        </div>
+      </div>
+      <div class="flip" tabindex="0" role="button" aria-label="Сложности в отношениях">
+        <div class="flip-in">
+          <div class="face front" style="--c1:#5b3d9b;--c2:#1f1440">
+            <svg class="art" viewBox="0 0 120 120" aria-hidden="true"><circle cx="48" cy="60" r="20"/><circle cx="72" cy="60" r="20"/></svg>
+            <h3>Сложности в отношениях</h3>
+          </div>
+          <div class="face back">
+            <p>Непонимание, дистанция, повторяющиеся конфликты с близкими.</p>
+            <a href="https://pavelkorchagin.com/freesession">Бесплатная диагностика →</a>
+          </div>
+        </div>
+      </div>
+      <div class="flip" tabindex="0" role="button" aria-label="Повторяющиеся жизненные ситуации">
+        <div class="flip-in">
+          <div class="face front" style="--c1:#3b5aa0;--c2:#14183a">
+            <svg class="art" viewBox="0 0 120 120" aria-hidden="true"><path d="M84 48a26 26 0 0 0-46-6"/><path d="M36 30l2 12 12-2"/><path d="M36 72a26 26 0 0 0 46 6"/><path d="M84 90l-2-12-12 2"/></svg>
+            <h3>Повторяющиеся жизненные ситуации</h3>
+          </div>
+          <div class="face back">
+            <p>Сценарии, которые словно не дают двигаться вперёд.</p>
+            <a href="https://pavelkorchagin.com/freesession">Бесплатная диагностика →</a>
+          </div>
+        </div>
+      </div>
+      <div class="flip" tabindex="0" role="button" aria-label="Потеря энергии и внимания">
+        <div class="flip-in">
+          <div class="face front" style="--c1:#8a6a2a;--c2:#2a1b10">
+            <svg class="art" viewBox="0 0 120 120" aria-hidden="true"><path d="M66 18L38 66h20l-6 36 30-50H62z"/></svg>
+            <h3>Потеря энергии и внимания</h3>
+          </div>
+          <div class="face back">
+            <p>Внимание рассеяно, силы утекают — хочется вернуть их себе.</p>
+            <a href="https://pavelkorchagin.com/freesession">Бесплатная диагностика →</a>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="flip-hint">Нажмите на карточку, чтобы перевернуть</p>
+  </div>
+</section>
+
+<div class="orn" aria-hidden="true">✦</div>
+
+<!-- 04 · ПРОГРАММА «ЦЕЛОСТНОСТЬ» -->
+<section id="celostnost">
+  <div class="wrap">
+    <div class="feature cosmic flow">
+      <div>
+        <div class="tagrow"><span class="tag">Онлайн-программа</span><span class="badge-new">NEW</span></div>
+        <h2>Программа «Целостность»</h2>
+        <p>Пять практик, которые возвращают внимание и силы в настоящий момент. Видео и описание к каждой — проходите самостоятельно, в удобное время.</p>
+        <ul>
+          <li>Выравнивание чакр и центральной оси</li>
+          <li>Снятие зацепок за прошлое и будущее</li>
+          <li>Очищение энергетического кокона и другие практики</li>
+        </ul>
+        <a class="btn gold" href="https://pavelkorchagin.com/celostnost">Узнать о программе</a>
+      </div>
+      <div class="side">
+        <b>5</b><span>практик в записи</span>
+        <b>3</b><span>тарифа: Стандарт, Премиум, VIP</span>
+        <a class="btn ghost" href="https://platform.pavelkorchagin.com" target="_blank" rel="noopener">Вход для участников</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 05 · ДИСТАНЦИОННАЯ РАБОТА -->
+<section id="distant">
+  <div class="wrap">
+    <div class="feature light">
+      <div>
+        <span class="tag">Из любой точки мира</span>
+        <h2>Дистанционная работа</h2>
+        <p>Сеанс проходит на расстоянии, поэтому вы можете находиться где угодно. Перед началом вы коротко описываете свой запрос, а затем раскрываете его подробнее в разговоре.</p>
+        <ul>
+          <li>Оценка состояния — физического, эмоционального, энергетического</li>
+          <li>Ключевые причины напряжения или дисбаланса</li>
+          <li>Понимание, в каком направлении двигаться дальше</li>
+          <li>План действий, исходя из вашей ситуации и цели</li>
+        </ul>
+        <a class="btn purple" href="https://pavelkorchagin.com/register">Записаться на сеанс</a>
+      </div>
+      <div class="side">
+        <b>30</b><span>минут — первая бесплатная диагностика</span>
+        <b>48</b><span>часов — Павел свяжется с вами после заявки</span>
+        <a class="btn ghost-dark" href="https://pavelkorchagin.com/freesession">Бесплатная диагностика</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="orn" aria-hidden="true">✦</div>
+
+<!-- 06 · СЕМИНАР «КОД МОЛОДОСТИ» -->
+<section id="seminar">
+  <div class="wrap">
+    <div class="feature cosmic flow">
+      <div>
+        <div class="tagrow"><span class="tag">Практический интенсив</span><span class="badge-new">СКОРО</span></div>
+        <h2>Семинар «Молодость: Код&nbsp;Перезагрузки»</h2>
+        <p>Ваше тело не стареет само по себе — оно подчиняется приказам, которые вы транслируете из подсознания каждый день. На семинаре вы увидите, как работает механизм старения изнутри, и научитесь управлять своей энергией в пользу молодости.</p>
+        <ul>
+          <li>Авторские методики омоложения</li>
+          <li>5 глубоких практик для перезагрузки сознания</li>
+          <li>Живое общение и разбор реальных ситуаций</li>
+        </ul>
+        <a class="btn gold" href="https://pavelkorchagin.com/kodmolodosti">Подробнее о семинаре</a>
+      </div>
+      <div class="side">
+        <b>10</b><span>человек в группе — внимание каждому</span>
+        <span>Москва, очно. Даты ближайших семинаров — на странице семинара.</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 07 · ГРУППА «ВОЛШЕБНЫЙ МИР» -->
+<section id="gruppa">
+  <div class="wrap">
+    <div class="feature light">
+      <div>
+        <span class="tag">Живой формат · Telegram</span>
+        <h2 class="h-badge"><span class="nw">Группа «Волшебный мир»</span><span class="badges"><span class="badge-new">FREE</span><span class="badge-new">ONLINE</span></span></h2>
+        <p>Живой формат исцеления, прямо в группе. Каждый месяц — новые участники с личным запросом.</p>
+        <p>Павел рассмотрит любой ваш запрос, связанный с физическим или эмоциональным состоянием, например:</p>
+        <ul>
+          <li>напряжение или боли в теле;</li>
+          <li>эмоциональные состояния;</li>
+          <li>восстановление после травм;</li>
+          <li>или любую другую тему, которая сейчас вас беспокоит.</li>
+        </ul>
+        <p>Каждый может стать участником. Это возможность пройти глубокую работу, найти истинную причину своего состояния и запустить реальные изменения в теле и самочувствии.</p>
+        <p class="gnote"><b>Важно:</b> участники делятся своим запросом в группе и затем отслеживают изменения и динамику после дистанционных сессий с Павлом.</p>
+        <div class="gbtns">
+          <a class="btn purple" href="https://t.me/pavelkorchagin_master1" target="_blank" rel="noopener">Записаться: написать Павлу</a>
+          <a class="btn ghost-dark" href="https://t.me/+3FciN4Oxzzw2M2Q6" target="_blank" rel="noopener">Вступить в группу</a>
+        </div>
+      </div>
+      <div class="side">
+        <h3 class="side-h">Количество мест</h3>
+        <div class="seat"><b>1</b><div><strong>место бесплатно</strong></div></div>
+        <div class="seat"><b>2</b><div><strong>места по символической цене</strong><span>3&nbsp;000&nbsp;₽ за один сеанс, всего 3–5 сеансов в зависимости от запроса</span></div></div>
+        <p class="seat-note">Чтобы записаться, напишите Павлу в личные сообщения: <a href="https://t.me/pavelkorchagin_master1" target="_blank" rel="noopener">@pavelkorchagin_master1</a></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="orn" aria-hidden="true">✦</div>
+
+<!-- 08 · ОТЗЫВЫ -->
+<section id="otzyvy">
+  <div class="wrap">
+    <h2>Отзывы</h2>
+    <p class="sub">Что говорят клиенты и участники программ.</p>
+    <div class="grid g2">
+      <figure class="rev"><blockquote>Во время сеанса я почувствовала, как постепенно уходит напряжение, а боль начинает отступать. Я наконец смогла расслабиться и ощутить спокойствие. Я осталась очень довольна результатом сеанса и высоко ценю профессионализм Павла, а также его умение создать комфортную атмосферу.</blockquote><figcaption>Александра</figcaption></figure>
+      <figure class="rev"><blockquote>Павел невероятно точно диагностирует причину проблемы — будь то в теле, в эмоциях или на более глубоком энергетическом уровне. Причём делает это быстро, без лишних слов. Я редко встречала людей с такой чистотой восприятия и точностью видения.</blockquote><figcaption>Л.</figcaption></figure>
+      <figure class="rev"><blockquote>С Павлом знакома уже долгое время. Регулярно хожу к нему на массаж. Ушло чувство тревожности, бессонница. Окружающие стали замечать, что я стала светиться изнутри. Всё благодаря Павлу. Однозначно рекомендую его как настоящего специалиста своего дела.</blockquote><figcaption>Ольга</figcaption></figure>
+      <figure class="rev"><blockquote>В тему финансов отклик: в этом месяце мой доход вырос на 70% по сравнению с предыдущим. В целом чувствую, что улучшения идут в жизни. Спасибо большое!</blockquote><figcaption>Участник программы «Целостность»</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<div class="orn" aria-hidden="true">✦</div>
+
+<!-- 09 · СВЯЗАТЬСЯ -->
+<section id="kontakty">
+  <div class="wrap">
+    <div class="contact cosmic flow">
+      <h2>Начнём с разговора</h2>
+      <p>Запишитесь на бесплатную 30-минутную диагностику или на сессию. Павел свяжется с вами в течение 48 часов после заявки.</p>
+      <div class="btns">
+        <a class="btn gold" href="https://pavelkorchagin.com/freesession">Бесплатная диагностика</a>
+        <a class="btn ghost" href="https://pavelkorchagin.com/register">Записаться на сессию</a>
+      </div>
+      <div class="links">
+        <span>Telegram: <a href="https://t.me/pavelkorchagin_master1" target="_blank" rel="noopener">@pavelkorchagin_master1</a></span>
+        <span>Instagram: <a href="https://instagram.com/pavelkorchagin.master" target="_blank" rel="noopener">@pavelkorchagin.master</a></span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 10 · ПОДВАЛ -->
+<footer>
+  <div class="wrap fg">
+    <div>
+      <p class="fb">Павел Корчагин</p>
+      <p>Видящий целитель · Энергопрактик · Остеопат</p>
+      <p class="muted">Очные сессии — Москва, м. «Чистые пруды». Дистанционно — из любой точки мира.</p>
+    </div>
+    <div>
+      <h4>Связаться</h4>
+      <ul>
+        <li><span>Telegram</span><a href="https://t.me/pavelkorchagin_master1" target="_blank" rel="noopener">@pavelkorchagin_master1</a></li>
+        <li><span>Instagram</span><a href="https://instagram.com/pavelkorchagin.master" target="_blank" rel="noopener">@pavelkorchagin.master</a></li>
+        <li><span>Группа в Telegram</span><a href="https://t.me/+3FciN4Oxzzw2M2Q6" target="_blank" rel="noopener">Волшебный мир</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Страницы</h4>
+      <ul>
+        <li><a href="https://pavelkorchagin.com/freesession">Бесплатная диагностика</a></li>
+        <li><a href="https://pavelkorchagin.com/register">Запись на сессию</a></li>
+        <li><a href="https://pavelkorchagin.com/celostnost">Программа «Целостность»</a></li>
+        <li><a href="https://platform.pavelkorchagin.com" target="_blank" rel="noopener">Вход на платформу</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="wrap fbot">© 2026 Павел Корчагин</div>
+</footer>
+
+<script>
+document.querySelectorAll('.pk .flip').forEach(function(c){
+  function t(){ c.classList.toggle('on'); }
+  c.addEventListener('click', function(e){ if(e.target.closest('a')) return; t(); });
+  c.addEventListener('keydown', function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); t(); } });
+});
+</script>
+</body>
+</html>
