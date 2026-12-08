@@ -115,8 +115,8 @@ DEFAULT_LETTERS = {
 
 
 DEFAULT_LINKS = [
-    {"name": "Диагностика", "url": "http://quantumtrace.tilda.ws/freesession"},
-    {"name": "Оставить отзыв", "url": "http://quantumtrace.tilda.ws/feedback"},
+    {"name": "Диагностика", "url": "https://pavelkorchagin.com/freesession"},
+    {"name": "Оставить отзыв", "url": "https://pavelkorchagin.com/feedback"},
     {"name": "Платформа «Целостность»", "url": "https://platform.pavelkorchagin.com"},
     {"name": "Админка", "url": "https://platform.pavelkorchagin.com/admin"},
     {"name": "Волшебный мир — группа в Telegram", "url": "https://t.me/+3FciN4Oxzzw2M2Q6"},
