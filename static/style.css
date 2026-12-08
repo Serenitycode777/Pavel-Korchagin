@@ -525,3 +525,9 @@ footer.site-footer { margin-top: 48px; padding: 40px 0 24px; background: #2a1b4e
   .site-footer .sf-grid { grid-template-columns: 1fr; gap: 22px; }
   footer.site-footer { padding-top: 32px; }
 }
+
+/* вступительное видео над практиками */
+.intro-video { margin: 28px 0 18px; }
+.intro-video .poster { min-height: 320px; box-shadow: 0 18px 40px rgba(60, 40, 120, 0.22); }
+.intro-video .video { box-shadow: 0 18px 40px rgba(60, 40, 120, 0.22); }
+main.wrap > .intro-video + .practice { margin-top: 0; }

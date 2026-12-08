@@ -425,6 +425,7 @@ class Admin:
         out = ['<section id="materials"><div class="sec-head"><h2>Видео и PDF</h2><p class="muted">Видео: лучше всего MP4 (H.264), '
                'файлы .mov открываются не во всех браузерах. Большой файл грузится несколько минут — не закрывайте страницу. '
                'PDF до 200 МБ.</p></div><div class="mat-list">']
+        out.append(self._intro_mat_html(csrf))
         for p in self.C.get("practices", []):
             n = p.get("number")
             vf = p.get("video_file") or ""
@@ -461,6 +462,34 @@ class Admin:
 </div></article>""")
         out.append("</div></section>")
         return "".join(out)
+
+    def _video_now(self, d):
+        vf = d.get("video_file") or ""
+        vsize = self._file_info(vf)
+        if vsize:
+            return (f'<span class="pill file">Файл</span><a href="/admin/file/{E(vf)}" target="_blank">{E(vf)}</a> '
+                    f'<span class="muted">{vsize}</span>')
+        if d.get("video"):
+            return f'<span class="pill yt">YouTube</span><b>{E(str(d["video"]))}</b>'
+        return None
+
+    def _intro_mat_html(self, csrf):
+        iv = self.C.get("intro_video") or {}
+        vnow = self._video_now(iv) or '<span class="pill none">Нет видео</span><span class="muted">блок на платформе пока скрыт</span>'
+        return f"""<article class="mat" id="m0">
+<header class="mat-head"><span class="num">★</span><h3>Вступительное видео · для всех 3 тарифов</h3></header>
+<p class="muted">Показывается на платформе над 5 практиками. Заголовок и подпись меняются в разделе «Тексты» → intro_video.</p>
+<div class="mat-cols">
+ <div class="col"><h4>Видео</h4><p class="now">{vnow}</p>
+  <form class="upload" method="post" action="/admin/video?n=0&amp;kind=video" enctype="multipart/form-data" data-kind="video">
+   <input type="hidden" name="_csrf" value="{csrf}">
+   <label class="drop"><input type="file" name="video" accept="video/*" required><span>Выбрать видео…</span></label>
+   <button class="btn">Загрузить видео</button><progress max="100" value="0" hidden></progress><span class="status"></span></form>
+  <form class="yt" method="post" action="/admin/youtube"><input type="hidden" name="_csrf" value="{csrf}"><input type="hidden" name="n" value="0">
+   <label>или YouTube (id или ссылка)<input name="video" value="{E(str(iv.get("video") or ""))}" placeholder="например JM2nmKn72y4"></label>
+   <button class="btn ghost">Показывать YouTube</button></form>
+ </div>
+</div></article>"""
 
     # --- письма и коды ---
     def letters(self):
@@ -762,6 +791,8 @@ class Admin:
         self.require(request)
         name = request.match_info["name"]
         allowed = {p.get(k) for p in self.C.get("practices", []) for k in ("pdf", "video_file") if p.get(k)}
+        if (self.C.get("intro_video") or {}).get("video_file"):
+            allowed.add(self.C["intro_video"]["video_file"])
         path = self.files / name
         if name not in allowed or not path.exists():
             raise web.HTTPNotFound()
@@ -819,6 +850,17 @@ class Admin:
             raise web.HTTPFound("/admin/raw?err=" + _q(f"Не сохранено, ошибка в файле: {e}"))
         raise web.HTTPFound("/admin?ok=raw")
 
+    def _target(self, data, n):
+        """Словарь, куда пишем видео: n=0 — вступительное видео, иначе практика."""
+        if str(n) == "0":
+            iv = data.get("intro_video")
+            if not isinstance(iv, dict):
+                iv = {"title": "Вступление к программе",
+                      "subtitle": "Посмотрите это видео перед тем, как начать 5 практик"}
+                data["intro_video"] = iv
+            return iv
+        return data["practices"][self._practice(data, n)]
+
     def _practice(self, data, n):
         for i, p in enumerate(data.get("practices", [])):
             if str(p.get("number")) == str(n):
@@ -829,14 +871,14 @@ class Admin:
         data = await request.post()
         self.require(request, data.get("_csrf"))
         new = copy.deepcopy(dict(self.C))
-        i = self._practice(new, data.get("n"))
+        t = self._target(new, data.get("n"))
         raw = str(data.get("video", "")).strip()
         m = re.search(r"(?:v=|youtu\.be/|embed/|shorts/)([\w-]{6,20})", raw)
         vid = m.group(1) if m else raw
         if vid and not re.fullmatch(r"[\w-]{6,20}", vid):
             raise web.HTTPFound("/admin?err=" + _q("Не похоже на ссылку или id YouTube") + "#materials")
-        new["practices"][i]["video"] = vid
-        old = new["practices"][i].pop("video_file", None)
+        t["video"] = vid
+        old = t.pop("video_file", None)
         self.write_data(new)
         if old and old.startswith("video-") and (self.files / old).exists():
             (self.files / old).unlink()  # загруженный ранее файл больше не нужен
@@ -846,8 +888,10 @@ class Admin:
         tok = self.require(request, request.headers.get("X-CSRF") or request.query.get("_csrf"))
         n = request.query.get("n", "")
         kind = "pdf" if request.query.get("kind") == "pdf" else "video"
+        if str(n) == "0" and kind == "pdf":
+            return _upload_reply(request, False, "Для вступления можно загрузить только видео", kind)
         new = copy.deepcopy(dict(self.C))
-        i = self._practice(new, n)
+        t = self._target(new, n)
         reader = await request.multipart()
         part = await reader.next()
         while part is not None and part.name != kind:
@@ -886,8 +930,8 @@ class Admin:
             tmp.unlink(missing_ok=True)
             return _upload_reply(request, False, f"Не загружено: {e}", kind)
         key = "pdf" if kind == "pdf" else "video_file"
-        old = new["practices"][i].get(key)
-        new["practices"][i][key] = name
+        old = t.get(key)
+        t[key] = name
         self.write_data(new)
         # удаляем только файлы, загруженные через админку (исходные technika-*.pdf не трогаем)
         if old and old != name and old.startswith(kind + "-") and (self.files / old).exists():

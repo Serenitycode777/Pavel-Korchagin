@@ -129,7 +129,7 @@ def page(title: str, body: str, body_class: str = "") -> str:
 <meta name="format-detection" content="telephone=no">
 <title>{E(title)}</title>
 <link rel="stylesheet" href="/static/fonts.css">
-<link rel="stylesheet" href="/static/style.css?v=footer1">
+<link rel="stylesheet" href="/static/style.css?v=intro1">
 <link rel="stylesheet" href="/static/dark.css" id="dark-css" media="(prefers-color-scheme: dark)">
 <script src="/static/theme.js"></script>
 </head>
@@ -269,6 +269,28 @@ def practice_card(p: dict) -> str:
 </details>"""
 
 
+INTRO_VIDEO_DEFAULT = {"title": "Вступление к программе",
+                       "subtitle": "Посмотрите это видео перед тем, как начать 5 практик"}
+
+
+def intro_video_html() -> str:
+    """Вступительное видео: одно для всех тарифов, стоит над 5 практиками."""
+    iv = {**INTRO_VIDEO_DEFAULT, **(C.get("intro_video") or {})}
+    cover = (f'<span class="p-kicker">Вступление</span>'
+             f'<span class="p-title">{E(iv["title"])}</span>'
+             f'<span class="p-sub">{E(iv["subtitle"])}</span>')
+    if iv.get("video_file") and (HERE / "files" / iv["video_file"]).exists():
+        btn = (f'<button class="poster" type="button" data-video-file="/files/{E(iv["video_file"])}" '
+               f'data-title="{E(iv["title"])}" aria-label="Смотреть видео: {E(iv["title"])}">{cover}'
+               f'<span class="play-btn" aria-hidden="true"></span></button>')
+    elif iv.get("video"):
+        btn = (f'<button class="poster" type="button" data-video="{E(iv["video"])}" data-title="{E(iv["title"])}" '
+               f'aria-label="Смотреть видео: {E(iv["title"])}">{cover}<span class="play-btn" aria-hidden="true"></span></button>')
+    else:
+        return ""  # пока видео не загружено, блок не показываем
+    return f'<section class="intro-video" id="intro-video">{btn}</section>'
+
+
 def intro_steps_html(sections) -> tuple[str, int]:
     out = []
     for i, s in enumerate(sections, start=1):
@@ -321,6 +343,7 @@ def home_page(tariff: str = "") -> str:
   </div>
 </header>
 <main class="wrap">
+  {intro_video_html()}
   {cards}
   <div class="author">
     <div class="mono">{E(initials)}</div>
@@ -398,6 +421,8 @@ async def files(request):
     name = request.match_info["name"]
     pdfs = {p["pdf"] for p in C["practices"] if p.get("pdf")}
     videos = {p["video_file"] for p in C["practices"] if p.get("video_file")}
+    if (C.get("intro_video") or {}).get("video_file"):
+        videos.add(C["intro_video"]["video_file"])
     path = HERE / "files" / name
     if name not in (pdfs | videos) or not path.exists():
         raise web.HTTPNotFound()
